@@ -1254,7 +1254,7 @@ function fillStaticContent() {
       <input id="${f.id}" type="${f.type}" placeholder="${f.placeholder||''}"
         autocomplete="off"
         ${f.maxlen?`maxlength="${f.maxlen}"`:''}
-        ${f.min?`min="${f.min}" max="${f.max}"`:''}
+        ${f.min?`min="${f.min}" max="${f.max}" oninput="this.value=this.value.slice(0,2);if(this.value>45)this.value=45;if(this.value<0)this.value='';"`:''}
         style="background:#020c18 !important;border:1px solid var(--border);color:#e2eef7 !important;
                font-size:13px;padding:9px 12px;border-radius:3px;width:100%;outline:none;
                -webkit-text-fill-color:#e2eef7 !important;
@@ -1444,7 +1444,7 @@ function validateField(id, label, rules) {
 }
 
 function clearValidation() {
-  ['f-nama','f-ktp','f-kk','f-telp','f-ortu'].forEach(id => {
+  ['f-nama','f-ktp','f-kk','f-telp','f-ortu','f-umur'].forEach(id => {
     const errEl = document.getElementById(id + '-err');
     if (errEl) errEl.textContent = '';
     const el = document.getElementById(id);
@@ -1465,12 +1465,35 @@ function submitForm() {
   const v4 = validateField('f-telp', 'No. Telepon',   { phone: true });
   const v5 = validateField('f-ortu', 'Nama Orang Tua',{ onlyLetters: true, minLen: 3 });
 
-  // Remaining required fields
-  const selectsOk = [jk, umur, wn, kep].every(v => !!v);
+  // Umur validation
+  const umurEl  = document.getElementById('f-umur');
+  let umurErrEl = document.getElementById('f-umur-err');
+  if (!umurErrEl) {
+    umurErrEl = document.createElement('div');
+    umurErrEl.id = 'f-umur-err';
+    umurErrEl.style.cssText = 'font-size:10px;color:#ef4444;font-family:JetBrains Mono,monospace;margin-top:3px;';
+    umurEl && umurEl.parentNode && umurEl.parentNode.appendChild(umurErrEl);
+  }
+  let v6 = true;
+  if (!umur) {
+    umurErrEl.textContent = 'Umur wajib diisi.';
+    umurEl && umurEl.style.setProperty('border-color','#ef4444');
+    v6 = false;
+  } else if (isNaN(Number(umur)) || Number(umur) < 18 || Number(umur) > 45) {
+    umurErrEl.textContent = 'Umur harus antara 18 – 45 tahun.';
+    umurEl && umurEl.style.setProperty('border-color','#ef4444');
+    v6 = false;
+  } else {
+    umurErrEl.textContent = '';
+    umurEl && umurEl.style.removeProperty('border-color');
+  }
+
+  // Select fields
+  const selectsOk = [jk, wn, kep].every(v => !!v);
   if (!selectsOk) { document.getElementById('formError').style.display='flex'; }
   else { document.getElementById('formError').style.display='none'; }
 
-  if (!v1||!v2||!v3||!v4||!v5||!selectsOk) return;
+  if (!v1||!v2||!v3||!v4||!v5||!v6||!selectsOk) return;
   document.getElementById('formError').style.display = 'none';
   const kepType = CONFIG.pilotTypes.find(p => kep.startsWith(p.label))?.id || 'Ace';
   draft = { nama, ktp, kk, telp, ortu, jk, umur, wn, kepribadian: kepType,
@@ -1637,8 +1660,15 @@ function loadGLB(filename) {
       }
     },
     (xhr) => {
-      const pct = Math.round(xhr.loaded / xhr.total * 100);
-      document.getElementById('previewName').textContent = `Loading... ${pct}%`;
+      let pct = '';
+      if (xhr.total && xhr.total > 0) {
+        pct = ` ${Math.min(Math.round(xhr.loaded / xhr.total * 100), 100)}%`;
+      } else {
+        // total unknown (no Content-Length) — show KB loaded instead
+        pct = ` ${(xhr.loaded / 1024).toFixed(0)} KB`;
+      }
+      const el = document.getElementById('previewName');
+      if (el) el.textContent = `Loading...${pct}`;
     },
     (err) => {
       console.warn('GLB load error (pastikan semua file .glb ada satu folder):', err);
