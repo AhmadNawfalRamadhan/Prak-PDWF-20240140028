@@ -70,7 +70,7 @@ const CONFIG = {
       origin: "OSEA / Northgrumman",
       speed: 10, attack: 8, defense: 7, stealth: 9, agility: 9,
       accentColor: "#0ea5e9",
-      glb: "model/f22.glb",
+      glb: "f22.glb",
       description: "Raja dogfight generasi ke-5. Supercruise Mach 1.8, thrust-vectoring, dan avionik AN/APG-77 AESA. Mendominasi ruang udara.",
     },
     {
@@ -80,7 +80,7 @@ const CONFIG = {
       origin: "Yuktobania",
       speed: 9, attack: 10, defense: 6, stealth: 7, agility: 10,
       accentColor: "#f59e0b",
-      glb: "model/su57.glb",
+      glb: "su57.glb",
       description: "Agility tertinggi berkat thrust-vectoring 3D. Payload senjata terbesar di kelasnya. Ditakuti di pertempuran jarak dekat.",
     },
     {
@@ -90,7 +90,7 @@ const CONFIG = {
       origin: "OSEA / Mcdorlan",
       speed: 7, attack: 8, defense: 9, stealth: 5, agility: 7,
       accentColor: "#10b981",
-      glb: "model/fa18.glb",
+      glb: "fa18.glb",
       description: "Andalan kapal induk OSEA. Kemampuan serangan darat dan udara seimbang, survivability tinggi, mudah dirawat di laut.",
     },
     {
@@ -100,7 +100,7 @@ const CONFIG = {
       origin: "OSEA / Lockheed",
       speed: 6, attack: 8, defense: 10, stealth: 10, agility: 6,
       accentColor: "#a855f7",
-      glb: "model/f35.glb",
+      glb: "f35.glb",
       description: "Siluman terbaik. Sensor fusion canggih, STOVL untuk operasi dari kapal kecil. Bertahan di lingkungan yang paling hostile.",
     },
     {
@@ -110,7 +110,7 @@ const CONFIG = {
       origin: "OSEA / Classified",
       speed: 10, attack: 7, defense: 8, stealth: 10, agility: 7,
       accentColor: "#6366f1",
-      glb: "model/yf23.glb",
+      glb: "yf23.glb",
       description: "Prototipe tak tertandingi dalam kecepatan dan siluman. Kalah tender bukan karena performa — tapi karena terlalu canggih untuk diproduksi massal.",
     },
     {
@@ -120,7 +120,7 @@ const CONFIG = {
       origin: "Neutral / Scandinavia",
       speed: 8, attack: 7, defense: 6, stealth: 5, agility: 9,
       accentColor: "#f97316",
-      glb: "model/jas39.glb",
+      glb: "jas39.glb",
       description: "Kecil, lincah, murah dioperasikan. Delta-canard memberikan agility luar biasa di kecepatan rendah. Ideal untuk pilot yang mengutamakan manuver.",
     },
   ],
@@ -215,7 +215,7 @@ const CONFIG = {
 
   /* ── MUSIK ──────────────────────────────────────────────────── */
   music: {
-    url:    "music/XI.mp3",   // ← file MP3 — letakkan satu folder dengan HTML
+    url:    "XI.mp3",   // ← file MP3 — letakkan satu folder dengan HTML
     volume: 0.3,        // 0.0 – 1.0
     loop:   true,
   },
@@ -1254,7 +1254,7 @@ function fillStaticContent() {
       <input id="${f.id}" type="${f.type}" placeholder="${f.placeholder||''}"
         autocomplete="off"
         ${f.maxlen?`maxlength="${f.maxlen}"`:''}
-        ${f.min?`min="${f.min}" max="${f.max}" oninput="this.value=this.value.slice(0,2);if(this.value>45)this.value=45;if(this.value<0)this.value='';"`:''}
+        ${f.min?`min="${f.min}" max="${f.max}" oninput="validateUmurInput(this)"`:''}
         style="background:#020c18 !important;border:1px solid var(--border);color:#e2eef7 !important;
                font-size:13px;padding:9px 12px;border-radius:3px;width:100%;outline:none;
                -webkit-text-fill-color:#e2eef7 !important;
@@ -1411,6 +1411,35 @@ function resetForm() {
   p3d = {};
 }
 
+function validateUmurInput(el) {
+  // Strip non-digits
+  el.value = el.value.replace(/[^0-9]/g, '').slice(0, 2);
+  const val = parseInt(el.value, 10);
+  let errEl = document.getElementById('f-umur-err');
+  if (!errEl) {
+    errEl = document.createElement('div');
+    errEl.id = 'f-umur-err';
+    errEl.style.cssText = 'font-size:10px;color:#ef4444;font-family:JetBrains Mono,monospace;margin-top:3px;';
+    el.parentNode.appendChild(errEl);
+  }
+  if (el.value === '' || isNaN(val)) {
+    errEl.textContent = '';
+    el.style.removeProperty('border-color');
+  } else if (val < 18) {
+    errEl.textContent = '✗ Usia minimum pendaftaran pilot adalah 18 tahun.';
+    el.style.setProperty('border-color', '#ef4444');
+  } else if (val > 45) {
+    // Hard clamp — tidak bisa melebihi 45
+    el.value = '45';
+    errEl.textContent = '✗ Usia maksimum pendaftaran pilot adalah 45 tahun.';
+    el.style.setProperty('border-color', '#ef4444');
+  } else {
+    errEl.textContent = '✓ Usia memenuhi syarat.';
+    errEl.style.color = '#10b981';
+    el.style.setProperty('border-color', '#10b981');
+  }
+}
+
 function validateField(id, label, rules) {
   const el = document.getElementById(id);
   const val = el ? el.value.trim() : '';
@@ -1479,8 +1508,14 @@ function submitForm() {
     umurErrEl.textContent = 'Umur wajib diisi.';
     umurEl && umurEl.style.setProperty('border-color','#ef4444');
     v6 = false;
-  } else if (isNaN(Number(umur)) || Number(umur) < 18 || Number(umur) > 45) {
-    umurErrEl.textContent = 'Umur harus antara 18 – 45 tahun.';
+  } else if (isNaN(Number(umur)) || Number(umur) < 18) {
+    umurErrEl.textContent = '✗ Usia minimum pendaftaran pilot adalah 18 tahun.';
+    umurErrEl.style.color = '#ef4444';
+    umurEl && umurEl.style.setProperty('border-color','#ef4444');
+    v6 = false;
+  } else if (Number(umur) > 45) {
+    umurErrEl.textContent = '✗ Usia maksimum pendaftaran pilot adalah 45 tahun.';
+    umurErrEl.style.color = '#ef4444';
     umurEl && umurEl.style.setProperty('border-color','#ef4444');
     v6 = false;
   } else {
@@ -1660,15 +1695,19 @@ function loadGLB(filename) {
       }
     },
     (xhr) => {
-      let pct = '';
-      if (xhr.total && xhr.total > 0) {
-        pct = ` ${Math.min(Math.round(xhr.loaded / xhr.total * 100), 100)}%`;
-      } else {
-        // total unknown (no Content-Length) — show KB loaded instead
-        pct = ` ${(xhr.loaded / 1024).toFixed(0)} KB`;
-      }
       const el = document.getElementById('previewName');
-      if (el) el.textContent = `Loading...${pct}`;
+      if (!el) return;
+      let pct;
+      if (xhr.total && xhr.total > 0) {
+        // Server sent Content-Length — real percentage
+        pct = Math.min(Math.round(xhr.loaded / xhr.total * 100), 100);
+      } else {
+        // No Content-Length — estimate from file sizes (avg ~8MB per GLB)
+        const estimated = 8 * 1024 * 1024;
+        pct = Math.min(Math.round(xhr.loaded / estimated * 100), 99);
+      }
+      el.textContent = `Loading... ${pct}%`;
+      el.style.color = 'var(--primary)';
     },
     (err) => {
       console.warn('GLB load error (pastikan semua file .glb ada satu folder):', err);
