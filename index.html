@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSEA Air Command — Pilot Registration</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<script>
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║              ⚙️  KONFIGURASI — UBAH DI SINI                 ║
+   ╚══════════════════════════════════════════════════════════════╝
+
+   Semua teks, warna, pesawat, dan misi bisa diubah di bawah ini.
+   Tidak perlu menyentuh kode lain di luar blok CONFIG ini.       */
+
+const CONFIG = {
+
+  /* ── ORGANISASI ─────────────────────────────────────────────── */
+  org: {
+    name:       "OSEA AIR COMMAND",          // Nama organisasi utama
+    unit:       "Air Wing 7 — Pilot Division",
+    system:     "Pilot Registration System",
+    version:    "v3.0",
+    clearance:  "CONFIDENTIAL",              // Badge level keamanan
+    logo:       "✈",                         // Ikon/emoji logo
+  },
+
+  /* ── WARNA UTAMA ────────────────────────────────────────────── */
+  colors: {
+    primary:    "#0ea5e9",   // Biru cyan — warna aksen utama
+    primaryDim: "#0369a1",   // Versi lebih gelap dari primary
+    bg:         "#020c18",   // Latar belakang paling gelap
+    surface:    "#061322",   // Latar panel/card
+    surfaceAlt: "#0a1f35",   // Latar alternatif
+    border:     "#1e3a5f",   // Warna garis batas panel
+    text:       "#e2eef7",   // Teks utama
+    textMuted:  "#5a8ab0",   // Teks redup/label
+    accent:     "#f59e0b",   // Aksen kuning/emas (callsign, kode)
+    danger:     "#ef4444",   // Merah (error, threat tinggi)
+    success:    "#10b981",   // Hijau (status aktif)
+  },
+
+  /* ── TEKS INTRO / BOOT ──────────────────────────────────────── */
+  intro: {
+    bootLines: [
+      "Initializing secure uplink to OSEA Command...",
+      "Authenticating terminal access... GRANTED",
+      "Loading pilot registry database... READY",
+      "Security clearance verified: CONFIDENTIAL",
+      "Holographic interface modules loaded.",
+    ],
+    tagline:    "GOOD LUCK, SOLDIER.",       // Pesan selamat datang
+    subtitle:   "The sky belongs to the brave.",
+    cta:        "ACCESS SYSTEM",             // Teks tombol masuk
+  },
+
+  /* ── PESAWAT ────────────────────────────────────────────────── */
+  /* glb: path ke file .glb — letakkan satu folder dengan HTML     */
+  aircraft: [
+    {
+      id: "f22",
+      name: "F-22A Raptor",
+      role: "Air Superiority",
+      origin: "OSEA / Northgrumman",
+      speed: 10, attack: 8, defense: 7, stealth: 9, agility: 9,
+      accentColor: "#0ea5e9",
+      glb: "model/f22.glb",
+      description: "Raja dogfight generasi ke-5. Supercruise Mach 1.8, thrust-vectoring, dan avionik AN/APG-77 AESA. Mendominasi ruang udara.",
+    },
+    {
+      id: "su57",
+      name: "Su-57 Felon",
+      role: "Multi-Role Stealth",
+      origin: "Yuktobania",
+      speed: 9, attack: 10, defense: 6, stealth: 7, agility: 10,
+      accentColor: "#f59e0b",
+      glb: "model/su57.glb",
+      description: "Agility tertinggi berkat thrust-vectoring 3D. Payload senjata terbesar di kelasnya. Ditakuti di pertempuran jarak dekat.",
+    },
+    {
+      id: "fa18",
+      name: "F/A-18F Super Hornet",
+      role: "Carrier-Based Strike",
+      origin: "OSEA / Mcdorlan",
+      speed: 7, attack: 8, defense: 9, stealth: 5, agility: 7,
+      accentColor: "#10b981",
+      glb: "model/fa18.glb",
+      description: "Andalan kapal induk OSEA. Kemampuan serangan darat dan udara seimbang, survivability tinggi, mudah dirawat di laut.",
+    },
+    {
+      id: "f35",
+      name: "F-35B Lightning II",
+      role: "Multirole STOVL",
+      origin: "OSEA / Lockheed",
+      speed: 6, attack: 8, defense: 10, stealth: 10, agility: 6,
+      accentColor: "#a855f7",
+      glb: "model/f35.glb",
+      description: "Siluman terbaik. Sensor fusion canggih, STOVL untuk operasi dari kapal kecil. Bertahan di lingkungan yang paling hostile.",
+    },
+    {
+      id: "yf23",
+      name: "YF-23 Black Widow II",
+      role: "Experimental Stealth",
+      origin: "OSEA / Classified",
+      speed: 10, attack: 7, defense: 8, stealth: 10, agility: 7,
+      accentColor: "#6366f1",
+      glb: "model/yf23.glb",
+      description: "Prototipe tak tertandingi dalam kecepatan dan siluman. Kalah tender bukan karena performa — tapi karena terlalu canggih untuk diproduksi massal.",
+    },
+    {
+      id: "jas39",
+      name: "JAS-39 Gripen",
+      role: "Lightweight Fighter",
+      origin: "Neutral / Scandinavia",
+      speed: 8, attack: 7, defense: 6, stealth: 5, agility: 9,
+      accentColor: "#f97316",
+      glb: "model/jas39.glb",
+      description: "Kecil, lincah, murah dioperasikan. Delta-canard memberikan agility luar biasa di kecepatan rendah. Ideal untuk pilot yang mengutamakan manuver.",
+    },
+  ],
+
+  /* ── ZONA MISI ──────────────────────────────────────────────── */
+  missions: [
+    {
+      id: "farbanti",
+      name: "Farbanti",
+      subtitle: "Operation: Lighthouse",
+      region: "Erusea Capital — AC7",
+      threat: "EXTREME",
+      threatLevel: 5,          // 1–5 untuk bar warna
+      status: "active",        // "active" atau "inactive" — ubah untuk disable misi ini
+      coordinates: "38°52'N  77°02'E",
+      description: "Operasi serangan udara di atas ibu kota Erusea. Pertahanan berlapis. Dogfight urban jarak dekat di atas gedung-gedung kota pelabuhan.",
+    },
+    {
+      id: "shilage",
+      name: "Shilage Valley",
+      subtitle: "Operation: Thunder Head",
+      region: "OSEA–Erusea Border — AC5",
+      threat: "HIGH",
+      threatLevel: 4,
+      status: "active",        // "active" atau "inactive"
+      coordinates: "51°12'N  14°35'E",
+      description: "Lembah perbatasan dengan kontur pegunungan tajam. Dogfight low-altitude di ketinggian 200m. Peringatan: sistem radar musuh sangat aktif.",
+    },
+    {
+      id: "razgriz",
+      name: "Razgriz Strait",
+      subtitle: "Operation: Final Countdown",
+      region: "North Sea — AC5",
+      threat: "CRITICAL",
+      threatLevel: 5,
+      status: "active",        // "active" atau "inactive"
+      coordinates: "70°00'N  02°00'W",
+      description: "Selat sempit di Laut Utara. Pertempuran udara-laut legendaris. Visibilitas rendah, turbulensi tinggi. Hanya untuk pilot berpengalaman.",
+    },
+    {
+      id: "megalith",
+      name: "Megalith",
+      subtitle: "Operation: Megalith Siege",
+      region: "North Usea — AC4",
+      threat: "EXTREME",
+      threatLevel: 5,
+      status: "active",        // "active" atau "inactive"
+      coordinates: "66°30'N  52°15'E",
+      description: "Instalasi militer raksasa di kawasan kutub. Sistem senjata railgun anti-udara. Serangan terakhir pasukan ISAF untuk mengakhiri perang.",
+    },
+    {
+      id: "sudentor",
+      name: "Sudentor Tunnels",
+      subtitle: "Operation: Aces",
+      region: "Belkan Territory — AC0",
+      threat: "HIGH",
+      threatLevel: 4,
+      status: "active",        // "active" atau "inactive"
+      coordinates: "48°42'N  12°08'E",
+      description: "Terowongan udara sepanjang 12km di dalam pegunungan Belka. Dogfight dalam ruang terbatas. Diperlukan presisi navigasi tertinggi.",
+    },
+    {
+      id: "stonehenge",
+      name: "Stonehenge",
+      subtitle: "Operation: Stone Age",
+      region: "San Loma — AC4",
+      threat: "MEDIUM",
+      threatLevel: 3,
+      status: "active",        // "active" atau "inactive"
+      coordinates: "33°25'S  70°40'W",
+      description: "Kompleks railgun terbesar di dunia. Targetkan 7 turret aktif sembari menghindari FAE dan pesawat pengawal musuh.",
+    },
+  ],
+
+  /* ── TIPE PILOT / KEPRIBADIAN ───────────────────────────────── */
+  pilotTypes: [
+    { id: "Ace",        label: "ACE",        desc: "Pemimpin alami. Lahir untuk dogfight satu lawan satu." },
+    { id: "Phantom",    label: "PHANTOM",    desc: "Operator senyap. Spesialis operasi rahasia dan intai." },
+    { id: "Guardian",   label: "GUARDIAN",   desc: "Pelindung formasi. Ahli pertahanan udara kooperatif." },
+    { id: "Berserker",  label: "BERSERKER",  desc: "Serangan total. Menekan musuh tanpa henti." },
+    { id: "Tactician",  label: "TACTICIAN",  desc: "Analis taktis. Menang lewat superioritas informasi." },
+  ],
+
+  /* ── CALLSIGN POOL (per tipe pilot) ────────────────────────── */
+  callsigns: {
+    Ace:       ["MOBIUS", "CIPHER", "GALM", "TRIGGER", "BLAZE"],
+    Phantom:   ["GHOST", "SHADOW", "WRAITH", "SPECTER", "CROW"],
+    Guardian:  ["SHIELD", "BASTION", "AEGIS", "BULWARK", "RAMPART"],
+    Berserker: ["RAZGRIZ", "STRIGON", "TALON", "FANG", "STORM"],
+    Tactician: ["WARDOG", "PIXY", "RIBBON", "WIZARD", "ORACLE"],
+  },
+
+  /* ── MUSIK ──────────────────────────────────────────────────── */
+  music: {
+    url:    "music/XI.mp3",   // ← file MP3 — letakkan satu folder dengan HTML
+    volume: 0.3,        // 0.0 – 1.0
+    loop:   true,
+  },
+
+};
+/* ╚══════════════════════════════════════════════════════════════╝
+   ║              END KONFIGURASI                                 ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+</script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:    #0ea5e9;
+  --primary-dim:#0369a1;
+  --bg:         #020c18;
+  --surface:    #061322;
+  --surface-alt:#0a1f35;
+  --border:     #1e3a5f;
+  --text:       #e2eef7;
+  --muted:      #5a8ab0;
+  --accent:     #f59e0b;
+  --danger:     #ef4444;
+  --success:    #10b981;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Apply config colors */
+body { --primary: var(--primary); }
+
+.font-syne { font-family: 'Syne', sans-serif; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ── BACKGROUND ── */
+#bgCanvas { position: fixed; inset: 0; z-index: 0; }
+
+/* ── SCREENS ── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+.screen.active { opacity: 1; pointer-events: all; transform: none; }
+.screen.exit { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+
+/* ── LAYOUT SHELL ── */
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 32px;
+  background: rgba(2,12,24,0.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px 80px;
+}
+.container { width: 100%; max-width: 760px; }
+.container-wide { width: 100%; max-width: 1080px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.card-body { padding: 20px; }
+
+/* ── FORM ── */
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.field input, .field select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 3px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  appearance: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(14,165,233,.12);
+}
+.field input::placeholder { color: var(--muted); opacity: .6; }
+.field select option { background: #061322; }
+
+/* Override browser autofill background */
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px #020c18 inset !important;
+  -webkit-text-fill-color: #e2eef7 !important;
+  background-color: #020c18 !important;
+  border-color: var(--border) !important;
+  caret-color: #e2eef7;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 9px 20px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.btn-primary:hover { background: #38bdf8; border-color: #38bdf8; }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-accent {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-accent:hover { background: rgba(245,158,11,.08); }
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.btn-sm { padding: 6px 14px; font-size: 11px; }
+.btn-lg { padding: 11px 28px; font-size: 13px; }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center;
+  font-size: 10px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.badge-primary { background: rgba(14,165,233,.15); color: var(--primary); border: 1px solid rgba(14,165,233,.25); }
+.badge-accent { background: rgba(245,158,11,.15); color: var(--accent); border: 1px solid rgba(245,158,11,.25); }
+.badge-success { background: rgba(16,185,129,.15); color: var(--success); border: 1px solid rgba(16,185,129,.25); }
+.badge-danger { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.25); }
+.badge-muted { background: rgba(90,138,176,.1); color: var(--muted); border: 1px solid rgba(90,138,176,.2); }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ── SECTION LABEL ── */
+.section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── STEP INDICATOR ── */
+.steps { display: flex; align-items: center; gap: 0; margin-bottom: 28px; }
+.step { display: flex; align-items: center; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  transition: all .3s;
+}
+.step.done .step-num { background: var(--primary-dim); border-color: var(--primary); color: #fff; }
+.step.active .step-num { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,.2); }
+.step-line { width: 32px; height: 1px; background: var(--border); }
+.step.done + .step .step-line,
+.step.done .step-line { background: var(--primary-dim); }
+.step-label { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: 'JetBrains Mono',monospace; letter-spacing: .04em; }
+
+/* ── INTRO ── */
+.boot-line { opacity: 0; transform: translateX(-8px); transition: opacity .4s, transform .4s; }
+.boot-line.show { opacity: 1; transform: none; }
+.tw-cursor::after { content: '|'; color: var(--primary); animation: blink .8s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── AIRCRAFT CARD ── */
+.ac-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  padding: 14px;
+}
+.ac-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+.ac-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(14,165,233,.15);
+}
+.ac-card.selected::after {
+  content: '✓ SELECTED';
+  display: block;
+  font-size: 9px; font-weight: 700; letter-spacing: .1em;
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 6px;
+}
+
+/* ── STAT BAR ── */
+.stat-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.stat-bar .label { font-size: 9px; color: var(--muted); width: 28px; font-family: 'JetBrains Mono',monospace; flex-shrink:0; }
+.stat-bar .bar { flex: 1; height: 5px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+.stat-bar .fill { height: 100%; border-radius: 3px; transition: width .4s cubic-bezier(.4,0,.2,1); }
+.stat-bar .val { font-size: 9px; color: var(--muted); width: 20px; text-align:right; font-family: 'JetBrains Mono',monospace; flex-shrink:0; }
+
+/* ── MISSION CARD ── */
+.ms-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+  padding: 14px 16px;
+  display: flex; gap: 14px;
+}
+.ms-card:hover { border-color: var(--primary); }
+.ms-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,158,11,.12); }
+.ms-threat-bar { width: 3px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── PILOT ROW ── */
+.pilot-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 1.2fr 1fr 1fr 110px 100px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(30,58,95,.5);
+  transition: background .15s;
+}
+.pilot-row:hover { background: rgba(14,165,233,.04); }
+.pilot-row.header { padding: 8px 12px; }
+
+/* ── 3D CANVAS ── */
+.viewer-canvas { width: 100%; display: block; border-radius: 3px; }
+
+/* ── TICKER ── */
+.ticker-wrap {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(2,12,24,.95);
+  border-top: 1px solid var(--border);
+  height: 26px; overflow: hidden;
+}
+.ticker-inner {
+  display: inline-block; white-space: nowrap;
+  animation: ticker 50s linear infinite;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted); line-height: 26px;
+  padding-left: 100vw;
+}
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* ── MUSIC BTN ── */
+.music-btn {
+  position: fixed; bottom: 32px; right: 20px; z-index: 300;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 5px 12px;
+  border-radius: 3px; cursor: pointer;
+  transition: all .2s;
+}
+.music-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ── ALERT ── */
+.alert {
+  padding: 10px 14px;
+  border-radius: 3px;
+  font-size: 12px;
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px;
+}
+.alert-danger { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25); color: var(--danger); }
+
+/* ── PILOT CARD (result) ── */
+.pilot-card-header {
+  background: linear-gradient(135deg, var(--surface-alt) 0%, rgba(14,165,233,.08) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 28px 28px 20px;
+  text-align: center;
+}
+.pilot-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  color: var(--primary);
+  letter-spacing: .12em;
+}
+.callsign-display {
+  font-family: 'Syne', sans-serif;
+  font-size: 42px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: .05em;
+  line-height: 1;
+}
+
+/* ── CLEARANCE BADGE (top right) ── */
+.clearance-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; font-weight: 600; letter-spacing: .1em;
+  color: var(--accent); border: 1px solid rgba(245,158,11,.3);
+  padding: 2px 8px; border-radius: 2px;
+  background: rgba(245,158,11,.06);
+}
+
+/* ── HOME HERO ── */
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.hero-emblem {
+  font-size: 64px; line-height: 1;
+  filter: drop-shadow(0 0 20px rgba(14,165,233,.4));
+}
+
+/* ── FORM SCROLL ── */
+.form-scroll { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+
+/* ── MISSION BRIEFING BOX ── */
+.briefing-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 14px;
+  margin-top: 14px;
+}
+</style>
+</head>
+<body>
+
+<!-- BG CANVAS -->
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- AUDIO -->
+
+<!-- ═══════════════════════════════════════════
+     MODAL: PILOT DETAIL EDITOR
+═══════════════════════════════════════════ -->
+<div id="pilotModal" style="display:none;position:fixed;inset:0;z-index:800;background:rgba(1,11,24,.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;">
+  <div class="card" style="width:100%;max-width:560px;margin:20px;max-height:90vh;overflow-y:auto;position:relative;">
+    <div class="card-header">
+      <div>
+        <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:3px;">PILOT RECORD EDITOR</div>
+        <div class="font-syne" style="font-size:15px;font-weight:700;color:var(--text);" id="modalCallsign">—</div>
+      </div>
+      <button onclick="closeModal()" class="btn btn-ghost btn-sm">✕ Tutup</button>
+    </div>
+    <div class="card-body">
+      <!-- Pilot summary -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;padding:12px;background:var(--bg);border-radius:3px;border:1px solid var(--border);">
+        <div>
+          <div class="font-mono" style="font-size:9px;color:var(--muted);">NAMA</div>
+          <div style="font-size:12px;color:var(--text);" id="modalName">—</div>
+        </div>
+        <div>
+          <div class="font-mono" style="font-size:9px;color:var(--muted);">KODE PILOT</div>
+          <div class="font-mono" style="font-size:12px;color:var(--primary);" id="modalCode">—</div>
+        </div>
+        <div>
+          <div class="font-mono" style="font-size:9px;color:var(--muted);">PESAWAT SAAT INI</div>
+          <div style="font-size:12px;color:var(--text);" id="modalCurrentPlane">—</div>
+        </div>
+        <div>
+          <div class="font-mono" style="font-size:9px;color:var(--muted);">ZONA MISI</div>
+          <div style="font-size:12px;color:var(--text);" id="modalCurrentMission">—</div>
+        </div>
+      </div>
+
+      <!-- Status toggle -->
+      <div class="divider"></div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px;">STATUS PENUGASAN</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button id="btnStatusActive" class="btn btn-sm" onclick="setModalStatus('active')"
+          style="flex:1;border-color:var(--success);color:var(--success);background:rgba(16,185,129,.08);">
+          ● ACTIVE
+        </button>
+        <button id="btnStatusInactive" class="btn btn-sm" onclick="setModalStatus('inactive')"
+          style="flex:1;border-color:var(--muted);color:var(--muted);background:transparent;">
+          ○ INACTIVE
+        </button>
+      </div>
+
+      <!-- Change aircraft -->
+      <div class="divider"></div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px;">GANTI PESAWAT</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;" id="modalAircraftGrid">
+        <!-- filled by JS -->
+      </div>
+
+      <!-- Change mission -->
+      <div class="divider"></div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px;">GANTI ZONA MISI</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;" id="modalMissionList">
+        <!-- filled by JS -->
+      </div>
+    </div>
+    <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;">
+      <button class="btn btn-danger btn-sm" onclick="deletePilot()">Hapus Pilot</button>
+      <button class="btn btn-primary" onclick="saveModal()">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<audio id="bgAudio" loop></audio>
+
+<!-- MUSIC TOGGLE -->
+<button class="music-btn" id="musicBtn" onclick="toggleMusic()">♩ BGM: ON</button>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <span class="ticker-inner" id="tickerInner"></span>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: INTRO
+═══════════════════════════════════════════ -->
+<div class="screen active" id="screen-intro" style="background:var(--bg);justify-content:center;align-items:center;">
+  <div style="max-width:600px;width:100%;padding:48px 32px;">
+    <!-- Org header -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:40px;">
+      <div id="introLogo" style="font-size:32px;opacity:0;transition:opacity .5s .1s;"></div>
+      <div style="opacity:0;transition:opacity .5s .2s;" id="introOrg">
+        <div class="font-syne" style="font-size:15px;font-weight:700;color:var(--text);letter-spacing:.04em;" id="introOrgName"></div>
+        <div class="font-mono" style="font-size:10px;color:var(--muted);" id="introOrgUnit"></div>
+      </div>
+    </div>
+
+    <!-- Boot lines -->
+    <div id="bootContainer" style="margin-bottom:32px;"></div>
+
+    <!-- Main title -->
+    <div id="introTitle" style="opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;margin-bottom:24px;">
+      <div class="font-syne" style="font-size:clamp(32px,5vw,52px);font-weight:800;color:var(--text);line-height:1.1;margin-bottom:8px;" id="introSysName"></div>
+      <div class="font-mono tw-cursor" style="font-size:14px;color:var(--primary);margin-bottom:4px;" id="introTagline"></div>
+      <div class="font-mono" style="font-size:12px;color:var(--muted);" id="introSubtitle"></div>
+    </div>
+
+    <!-- CTA -->
+    <div id="introCTA" style="opacity:0;transition:opacity .5s;">
+      <button class="btn btn-primary btn-lg" onclick="goScreen('home')">
+        <span id="introCTAText"></span> →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: HOME
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="homeLogoIcon" style="font-size:20px;"></span>
+        <div>
+          <div class="font-syne" style="font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--text);" id="homeOrgName"></div>
+          <div class="font-mono" style="font-size:9px;color:var(--muted);" id="homeUnit"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="clearance-badge" id="homeClearance"></span>
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('pilots')">Roster Pilot</button>
+        <button class="btn btn-primary btn-sm" onclick="goScreen('register')">+ Daftar</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="container-wide">
+        <!-- Hero -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:32px;margin-bottom:36px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:280px;">
+            <div class="font-mono" style="font-size:10px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px;">SELAMAT DATANG DI SISTEM REGISTRASI</div>
+            <h1 class="hero-title" id="homeHeroTitle" style="margin-bottom:14px;"></h1>
+            <p style="color:var(--muted);font-size:13px;line-height:1.7;max-width:480px;margin-bottom:22px;" id="homeHeroDesc"></p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="goScreen('register')">Mulai Registrasi →</button>
+              <button class="btn btn-ghost" onclick="goScreen('pilots')">Lihat Roster</button>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="hero-emblem" id="homeEmblem"></div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px;">
+          <div class="card" style="padding:16px;">
+            <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:6px;">PILOT TERDAFTAR</div>
+            <div class="font-syne" style="font-size:28px;font-weight:700;color:var(--primary);" id="statPilots">0</div>
+          </div>
+          <div class="card" style="padding:16px;">
+            <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:6px;">MISI TERSEDIA</div>
+            <div class="font-syne" style="font-size:28px;font-weight:700;color:var(--accent);" id="statMissions">0</div>
+          </div>
+          <div class="card" style="padding:16px;">
+            <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:6px;">CLEARANCE LEVEL</div>
+            <div class="font-syne" style="font-size:28px;font-weight:700;color:var(--success);" id="statClear"></div>
+          </div>
+        </div>
+
+        <!-- Active Pilots -->
+        <div class="section-label">Pilot Aktif Terbaru</div>
+        <div class="card" id="homeRosterCard" style="max-height:300px;overflow-y:auto;">
+          <div style="padding:40px;text-align:center;" class="font-mono" style="color:var(--muted);font-size:12px;" id="homeRosterEmpty">Belum ada pilot terdaftar.</div>
+        </div>
+
+        <!-- Mission Zones quick view -->
+        <div class="section-label" style="margin-top:28px;">Zona Operasi Aktif</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;" id="homeMissionGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: REGISTER — DATA DIRI
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-register">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('home')">← Kembali</button>
+        <span class="font-mono" style="font-size:10px;color:var(--muted);">Registrasi Pilot Baru</span>
+      </div>
+      <span class="clearance-badge" id="regClearance"></span>
+    </div>
+    <div class="main-content">
+      <div class="container">
+        <!-- Steps -->
+        <div class="steps" id="stepsReg">
+          <!-- rendered by JS -->
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="font-syne" style="font-size:15px;font-weight:700;color:var(--text);">Data Identifikasi Pilot</div>
+              <div class="font-mono" style="font-size:10px;color:var(--muted);margin-top:2px;">Isi seluruh field dengan data yang valid dan akurat.</div>
+            </div>
+            <div class="badge badge-danger" style="font-size:9px;">● RECORDING</div>
+          </div>
+          <div class="card-body">
+            <div class="form-scroll">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px;" id="formGrid">
+                <!-- rendered by JS -->
+              </div>
+            </div>
+            <div id="formError" class="alert alert-danger" style="display:none;">
+              ⚠ Semua field wajib diisi dengan data yang benar.
+            </div>
+          </div>
+          <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-ghost" onclick="goScreen('home')">Batal</button>
+            <button class="btn btn-primary" onclick="submitForm()">Konfirmasi Data →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: CALLSIGN
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-alias">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('register')">← Edit Data</button>
+        <span class="font-mono" style="font-size:10px;color:var(--muted);">Callsign Generation</span>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="container">
+        <div class="steps" id="stepsAlias"></div>
+        <div class="card">
+          <div class="pilot-card-header">
+            <div class="font-mono" style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:.1em;">IDENTITAS DIKONFIRMASI</div>
+            <div class="font-syne" style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:16px;" id="aliasRealname"></div>
+            <div class="font-mono" style="font-size:10px;color:var(--muted);letter-spacing:.15em;margin-bottom:6px;">CALLSIGN ASSIGNED</div>
+            <div class="callsign-display" id="aliasCallsign"></div>
+            <div class="font-mono" style="font-size:11px;color:var(--primary);margin-top:8px;" id="aliasClass"></div>
+          </div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="aliasGrid"></div>
+          </div>
+          <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-ghost" onclick="goScreen('register')">← Edit</button>
+            <button class="btn btn-primary" onclick="goScreen('aircraft')">Pilih Pesawat →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: AIRCRAFT
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-aircraft">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('alias')">← Kembali</button>
+        <span class="font-mono" style="font-size:10px;color:var(--muted);">Pemilihan Pesawat</span>
+      </div>
+      <div class="font-mono" style="font-size:10px;color:var(--muted);" id="selPlaneName">Belum dipilih</div>
+    </div>
+    <div class="main-content">
+      <div class="container-wide">
+        <div class="steps" id="stepsAircraft"></div>
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;" id="aircraftLayout">
+          <!-- Left: grid -->
+          <div>
+            <div class="section-label">Pilih Unit Tempur</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="aircraftGrid"></div>
+            <div id="planeError" class="alert alert-danger" style="display:none;">⚠ Pilih pesawat terlebih dahulu.</div>
+          </div>
+          <!-- Right: preview -->
+          <div>
+            <div class="section-label">Preview 3D</div>
+            <div class="card" style="padding:0;overflow:hidden;position:relative;">
+              <canvas id="planeCanvas" class="viewer-canvas" height="240"></canvas>
+              <div id="planeViewerHint" style="display:none;position:absolute;bottom:46px;right:8px;
+                font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(90,138,176,0.6);
+                pointer-events:none;">
+                🖱 drag · scroll zoom
+              </div>
+              <div style="padding:12px 14px;border-top:1px solid var(--border);">
+                <div class="font-syne" style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px;" id="previewName">—</div>
+                <div class="font-mono" style="font-size:10px;color:var(--muted);" id="previewRole"></div>
+                <p style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;" id="previewDesc"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+          <button class="btn btn-ghost" onclick="goScreen('alias')">← Kembali</button>
+          <button class="btn btn-primary" onclick="confirmPlane()">Konfirmasi Pesawat →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: MISSION
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-mission">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('aircraft')">← Kembali</button>
+        <span class="font-mono" style="font-size:10px;color:var(--muted);">Penugasan Zona Operasi</span>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="container-wide">
+        <div class="steps" id="stepsMission"></div>
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;">
+          <!-- Left: mission list -->
+          <div>
+            <div class="section-label">Pilih Zona Operasi</div>
+            <div style="display:flex;flex-direction:column;gap:8px;" id="missionList"></div>
+            <div id="missionError" class="alert alert-danger" style="display:none;">⚠ Pilih zona operasi terlebih dahulu.</div>
+          </div>
+          <!-- Right: 3D + briefing -->
+          <div>
+            <div class="section-label">Terrain Hologram</div>
+            <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;position:relative;">
+              <div id="missionCanvasWrap" style="width:100%;height:240px;position:relative;"></div>
+              <div style="position:absolute;top:8px;right:8px;font-family:'JetBrains Mono',monospace;
+                font-size:9px;color:rgba(90,138,176,0.5);pointer-events:none;">🖱 drag · scroll zoom</div>
+              <div style="padding:8px 14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+                <span class="font-mono" style="font-size:9px;color:var(--muted);">HOLOGRAPHIC TERRAIN MAP</span>
+                <span class="badge badge-danger" style="font-size:8px;animation:none;">● CLASSIFIED</span>
+              </div>
+            </div>
+            <div id="missionBriefBox" style="display:none;" class="briefing-box">
+              <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:8px;">MISSION BRIEFING</div>
+              <div class="font-syne" style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;" id="mbName"></div>
+              <div class="font-mono" style="font-size:10px;color:var(--muted);margin-bottom:8px;" id="mbRegion"></div>
+              <div class="divider" style="margin:10px 0;"></div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.7;" id="mbDesc"></p>
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                <span class="badge badge-muted font-mono" style="font-size:9px;" id="mbCoords"></span>
+                <span class="badge font-mono" style="font-size:9px;" id="mbThreat"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+          <button class="btn btn-ghost" onclick="goScreen('aircraft')">← Kembali</button>
+          <button class="btn btn-accent" onclick="confirmMission()">Finalisasi Registrasi →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: RESULT
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-result">
+  <div class="shell">
+    <div class="topbar">
+      <div class="font-mono" style="font-size:10px;color:var(--success);">● REGISTRASI BERHASIL</div>
+    </div>
+    <div class="main-content">
+      <div class="container">
+        <div class="card">
+          <!-- Header -->
+          <div class="pilot-card-header">
+            <div class="badge badge-success" style="margin-bottom:14px;">PILOT CLEARED — STATUS: ACTIVE</div>
+            <div class="callsign-display" id="rCallsign" style="margin-bottom:8px;"></div>
+            <div class="font-syne" style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:16px;" id="rName"></div>
+            <div class="font-mono" style="font-size:10px;color:var(--muted);letter-spacing:.1em;margin-bottom:4px;">PILOT CODE</div>
+            <div class="pilot-code" id="rCode"></div>
+          </div>
+          <!-- Details -->
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;" id="resultGrid"></div>
+          </div>
+          <!-- Mission brief (setelah daftar bisa milih misi) -->
+          <div style="padding:0 20px 4px;" id="resultMissionSection">
+            <div class="divider"></div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:10px;">ZONA MISI YANG DIPILIH</div>
+            <div class="briefing-box" id="resultMissionBrief"></div>
+          </div>
+          <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <span class="font-mono" style="font-size:10px;color:var(--muted);">— The sky belongs to the brave —</span>
+            <button class="btn btn-primary" onclick="goScreen('home')">Kembali ke Home →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: PILOT ROSTER
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-pilots">
+  <div class="shell">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="goScreen('home')">← Home</button>
+        <span class="font-mono" style="font-size:10px;color:var(--muted);">Database Pilot</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="font-mono" style="font-size:10px;color:var(--muted);" id="rosterCount">0 pilot</span>
+        <button class="btn btn-primary btn-sm" onclick="goScreen('register')">+ Daftar Pilot</button>
+      </div>
+    </div>
+    <div class="main-content">
+      <div class="container-wide">
+        <div class="card">
+          <!-- Table header -->
+          <div class="pilot-row header" style="border-bottom:1px solid var(--border);">
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">#</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">CALLSIGN</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">NAMA LENGKAP</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">PESAWAT</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">ZONA MISI</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">KODE REGISTRASI</div>
+            <div class="font-mono" style="font-size:9px;color:var(--muted);">AKSI</div>
+          </div>
+          <div id="pilotTableBody" style="max-height:65vh;overflow-y:auto;">
+            <div style="padding:48px;text-align:center;font-family:JetBrains Mono,monospace;font-size:12px;color:var(--muted);">Belum ada pilot terdaftar.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+// ── Apply CSS variables from CONFIG ──
+(function applyConfig() {
+  const r = document.documentElement.style;
+  const c = CONFIG.colors;
+  r.setProperty('--primary',    c.primary);
+  r.setProperty('--primary-dim',c.primaryDim);
+  r.setProperty('--bg',         c.bg);
+  r.setProperty('--surface',    c.surface);
+  r.setProperty('--surface-alt',c.surfaceAlt);
+  r.setProperty('--border',     c.border);
+  r.setProperty('--text',       c.text);
+  r.setProperty('--muted',      c.textMuted);
+  r.setProperty('--accent',     c.accent);
+  r.setProperty('--danger',     c.danger);
+  r.setProperty('--success',    c.success);
+})();
+
+// ── State ──
+let pilots = JSON.parse(localStorage.getItem('osea_pilots_v3') || '[]');
+let draft = {};
+let selAircraft = null;
+let selMission  = null;
+let currentScreen = 'intro';
+let p3d = {}, m3d = {};
+let musicPlaying = true;
+
+// ── Background Three.js ──
+(function initBG() {
+  const canvas = document.getElementById('bgCanvas');
+  const W = window.innerWidth, H = window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(70, W/H, 0.1, 2000);
+  cam.position.set(0, 30, 120);
+  cam.lookAt(0, 0, 0);
+
+  // Stars
+  const sGeo = new THREE.BufferGeometry();
+  const n = 2000, pos = new Float32Array(n*3);
+  for (let i=0;i<n;i++) {
+    pos[i*3]   = (Math.random()-.5)*2000;
+    pos[i*3+1] = (Math.random()-.5)*2000;
+    pos[i*3+2] = (Math.random()-.5)*2000;
+  }
+  sGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0x4aa8d8, size: 1.2, sizeAttenuation: false, opacity: .6, transparent: true })));
+
+  // Subtle grid
+  const grid = new THREE.GridHelper(400, 20, 0x0d2b4a, 0x061829);
+  grid.position.y = -40;
+  scene.add(grid);
+
+  let t = 0;
+  function loop() {
+    requestAnimationFrame(loop);
+    t += .003;
+    cam.position.x = Math.sin(t*.4)*15;
+    cam.position.z = 120 + Math.sin(t*.25)*20;
+    grid.position.z = (t*3)%20;
+    renderer.render(scene, cam);
+  }
+  loop();
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    cam.aspect = window.innerWidth / window.innerHeight;
+    cam.updateProjectionMatrix();
+  });
+})();
+
+// ── Music ──
+(function setupMusic() {
+  const a = document.getElementById('bgAudio');
+  a.src = CONFIG.music.url;
+  a.loop = CONFIG.music.loop;
+  a.volume = CONFIG.music.volume;
+  a.onerror = () => { console.warn('Musik tidak dapat dimuat — pastikan XI.mp3 ada satu folder dengan HTML.'); };
+  const tryPlay = () => {
+    if (a.src) a.play().catch(()=>{});
+    document.removeEventListener('click', tryPlay);
+  };
+  document.addEventListener('click', tryPlay);
+})();
+function toggleMusic() {
+  const a = document.getElementById('bgAudio');
+  if (musicPlaying) { a.pause(); document.getElementById('musicBtn').textContent = '♩ BGM: OFF'; }
+  else { a.play(); document.getElementById('musicBtn').textContent = '♩ BGM: ON'; }
+  musicPlaying = !musicPlaying;
+}
+
+// ── Ticker ──
+(function setupTicker() {
+  const base = `◆ ${CONFIG.org.name}  ◆  ${CONFIG.org.system}  ◆  ${CONFIG.org.clearance}  ◆  ${CONFIG.missions.map(m=>m.name+': '+m.threat).join('  ◆  ')}  ◆  ${CONFIG.org.unit}  `;
+  document.getElementById('tickerInner').textContent = base + base;
+})();
+
+// ── Intro Boot ──
+function runIntro() {
+  // fill static
+  document.getElementById('introLogo').textContent = CONFIG.org.logo;
+  document.getElementById('introOrgName').textContent = CONFIG.org.name;
+  document.getElementById('introOrgUnit').textContent = CONFIG.org.unit;
+  document.getElementById('introSysName').textContent = CONFIG.org.system;
+  document.getElementById('introTagline').textContent = CONFIG.intro.tagline;
+  document.getElementById('introSubtitle').textContent = CONFIG.intro.subtitle;
+  document.getElementById('introCTAText').textContent = CONFIG.intro.cta;
+
+  // logo/org fade
+  setTimeout(() => {
+    document.getElementById('introLogo').style.opacity = '1';
+    document.getElementById('introOrg').style.opacity = '1';
+  }, 100);
+
+  // boot lines
+  const container = document.getElementById('bootContainer');
+  CONFIG.intro.bootLines.forEach((line, i) => {
+    const div = document.createElement('div');
+    div.className = 'boot-line font-mono';
+    div.style.cssText = `font-size:11px;color:var(--muted);padding:2px 0;`;
+    div.innerHTML = `<span style="color:var(--primary);margin-right:8px;">›</span>${line}`;
+    container.appendChild(div);
+    setTimeout(() => div.classList.add('show'), 300 + i * 280);
+  });
+
+  const after = 300 + CONFIG.intro.bootLines.length * 280;
+  setTimeout(() => {
+    const t = document.getElementById('introTitle');
+    t.style.opacity = '1'; t.style.transform = 'none';
+  }, after + 200);
+  setTimeout(() => {
+    document.getElementById('introCTA').style.opacity = '1';
+  }, after + 700);
+}
+
+// ── Fill static content on each screen ──
+function fillStaticContent() {
+  // Home
+  document.getElementById('homeLogoIcon').textContent = CONFIG.org.logo;
+  document.getElementById('homeOrgName').textContent = CONFIG.org.name;
+  document.getElementById('homeUnit').textContent = CONFIG.org.unit;
+  document.getElementById('homeClearance').textContent = CONFIG.org.clearance;
+  document.getElementById('homeEmblem').textContent = CONFIG.org.logo;
+  document.getElementById('homeHeroTitle').textContent = CONFIG.org.name;
+  document.getElementById('homeHeroDesc').textContent =
+    'Selamat datang di sistem registrasi pilot elite. Hanya yang terbaik yang lolos seleksi. Identitas akan diverifikasi, pesawat dan misi ditentukan berdasarkan profil tempur Anda.';
+  document.getElementById('statMissions').textContent = CONFIG.missions.length;
+  document.getElementById('statClear').textContent = 'S+';
+
+  // Register clearance
+  document.getElementById('regClearance').textContent = CONFIG.org.clearance;
+
+  // Build form fields
+  const fg = document.getElementById('formGrid');
+  const fields = [
+    { id:'f-nama',  label:'Nama Lengkap',       type:'text',   placeholder:'Sesuai KTP', span:2 },
+    { id:'f-ktp',   label:'No. KTP / NIK',       type:'text',   placeholder:'16 digit', maxlen:16 },
+    { id:'f-kk',    label:'No. Kartu Keluarga',  type:'text',   placeholder:'16 digit', maxlen:16 },
+    { id:'f-telp',  label:'No. Telepon',          type:'tel',    placeholder:'+62 xxx-xxxx-xxxx' },
+    { id:'f-ortu',  label:'Nama Orang Tua / Wali',type:'text',  placeholder:'Ibu / Ayah kandung' },
+    { id:'f-jk',    label:'Jenis Kelamin',        type:'select', opts:['Laki-laki','Perempuan'] },
+    { id:'f-umur',  label:'Umur',                 type:'number', placeholder:'18 – 45', min:18, max:45 },
+    { id:'f-wn',    label:'Kewarganegaraan',       type:'select', opts:['WNI — Indonesia','OSEA Alliance','Erusia Defector','Lainnya'] },
+    {
+      id:'f-kep',
+      label:'Tipe / Kepribadian Pilot',
+      type:'select',
+      opts: CONFIG.pilotTypes.map(p => p.label + ' — ' + p.desc),
+      span:2
+    },
+  ];
+  fg.innerHTML = fields.map(f => {
+    const span = f.span === 2 ? 'grid-column:span 2;' : '';
+    if (f.type === 'select') {
+      return `<div class="field" style="${span}">
+        <label>${f.label} *</label>
+        <select class="hud-input" id="${f.id}" style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:13px;padding:9px 12px;border-radius:3px;width:100%;outline:none;">
+          <option value="">— Pilih —</option>
+          ${f.opts.map(o=>`<option>${o}</option>`).join('')}
+        </select>
+      </div>`;
+    }
+    return `<div class="field" style="${span}">
+      <label>${f.label} *</label>
+      <input id="${f.id}" type="${f.type}" placeholder="${f.placeholder||''}"
+        autocomplete="off"
+        ${f.maxlen?`maxlength="${f.maxlen}"`:''}
+        ${f.min?`min="${f.min}" max="${f.max}"`:''}
+        style="background:#020c18 !important;border:1px solid var(--border);color:#e2eef7 !important;
+               font-size:13px;padding:9px 12px;border-radius:3px;width:100%;outline:none;
+               -webkit-text-fill-color:#e2eef7 !important;
+               -webkit-box-shadow:0 0 0px 1000px #020c18 inset !important;
+               box-shadow:0 0 0px 1000px #020c18 inset !important;">
+    </div>`;
+  }).join('');
+
+  // Mission home grid
+  const mGrid = document.getElementById('homeMissionGrid');
+  mGrid.innerHTML = CONFIG.missions.map(m => {
+    const tc = threatColor(m.threatLevel);
+    return `<div class="card" style="padding:12px;cursor:pointer;" onclick="goScreen('home')">
+      <div class="font-syne" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px;">${m.name}</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:8px;">${m.region}</div>
+      <span class="badge" style="background:${tc.bg};color:${tc.fg};border-color:${tc.border};font-size:8px;">${m.threat}</span>
+    </div>`;
+  }).join('');
+
+  // Build aircraft grid
+  const ag = document.getElementById('aircraftGrid');
+  ag.innerHTML = CONFIG.aircraft.map(ac => {
+    function bar(label, val, color) {
+      return `<div style="display:flex;align-items:center;gap:5px;margin-top:3px;">
+        <span style="font-size:8px;color:#5a8ab0;width:30px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">${label}</span>
+        <div style="flex:1;height:4px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;">
+          <div style="height:100%;width:${val * 10}%;background:${color};border-radius:2px;"></div>
+        </div>
+        <span style="font-size:8px;color:#5a8ab0;width:14px;text-align:right;font-family:'JetBrains Mono',monospace;">${val}</span>
+      </div>`;
+    }
+    return `<div class="ac-card" id="ac-${ac.id}" onclick="selectAircraft('${ac.id}')">
+      <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:#e2eef7;margin-bottom:1px;">${ac.name}</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:8px;margin-bottom:6px;color:${ac.accentColor};">${ac.role}</div>
+      ${bar('SPD', ac.speed,   '#0ea5e9')}
+      ${bar('ATK', ac.attack,  '#f59e0b')}
+      ${bar('DEF', ac.defense, '#10b981')}
+      ${bar('STL', ac.stealth, '#a855f7')}
+      ${bar('AGI', ac.agility, '#f97316')}
+    </div>`;
+  }).join('');
+
+  // Build mission list
+  const ml = document.getElementById('missionList');
+  ml.innerHTML = CONFIG.missions.map(m => {
+    const tc = threatColor(m.threatLevel);
+    const mStatus = m.status !== 'inactive';
+    return `<div class="ms-card" id="ms-${m.id}" onclick="${mStatus ? `selectMission('${m.id}')` : ''}"
+      style="${!mStatus ? 'opacity:.45;cursor:not-allowed;' : ''}">
+      <div class="ms-threat-bar" style="background:${tc.fg};"></div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
+          <div class="font-syne" style="font-size:13px;font-weight:700;color:var(--text);">${m.name}</div>
+          <span class="badge" style="background:${tc.bg};color:${tc.fg};border-color:${tc.border};font-size:8px;">${m.threat}</span>
+          ${mStatus
+            ? '<span class="badge badge-success" style="font-size:8px;">● ACTIVE</span>'
+            : '<span class="badge badge-muted" style="font-size:8px;">○ INACTIVE</span>'}
+        </div>
+        <div class="font-mono" style="font-size:9px;color:var(--muted);">${m.subtitle} — ${m.region}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function threatColor(level) {
+  if (level >= 5) return { bg:'rgba(239,68,68,.12)', fg:'#ef4444', border:'rgba(239,68,68,.3)' };
+  if (level === 4) return { bg:'rgba(245,158,11,.12)', fg:'#f59e0b', border:'rgba(245,158,11,.3)' };
+  if (level === 3) return { bg:'rgba(14,165,233,.12)', fg:'#0ea5e9', border:'rgba(14,165,233,.3)' };
+  return { bg:'rgba(16,185,129,.12)', fg:'#10b981', border:'rgba(16,185,129,.3)' };
+}
+
+// ── Step indicator renderer ──
+const STEPS = ['Data Diri','Callsign','Pesawat','Zona Misi','Selesai'];
+function renderSteps(containerId, activeIdx) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = STEPS.map((s, i) => {
+    const cls = i < activeIdx ? 'done' : i === activeIdx ? 'active' : '';
+    return `<div class="step ${cls}">
+      <div>
+        <div class="step-num">${i < activeIdx ? '✓' : i+1}</div>
+        <div class="step-label">${s}</div>
+      </div>
+      ${i < STEPS.length-1 ? '<div class="step-line" style="margin:0 4px 20px;"></div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// ── Screen navigation ──
+function goScreen(id) {
+  const cur = document.getElementById('screen-' + currentScreen);
+  const nxt = document.getElementById('screen-' + id);
+  if (!nxt || id === currentScreen) return;
+  cur.classList.remove('active');
+  cur.classList.add('exit');
+  setTimeout(() => cur.classList.remove('exit'), 700);
+  nxt.classList.add('active');
+  currentScreen = id;
+
+  if (id === 'aircraft') { renderSteps('stepsAircraft',2); setTimeout(init3DPlane, 80); }
+  if (id === 'mission')  { renderSteps('stepsMission',3);  setTimeout(() => init3DMission(selMission ? selMission.id : 'farbanti'), 150); }
+  if (id === 'register') { renderSteps('stepsReg', 0); resetForm(); }
+  if (id === 'alias')    renderSteps('stepsAlias', 1);
+  if (id === 'home')     updateHomeUI();
+  if (id === 'pilots')   renderPilotTable();
+  if (id === 'result')   renderSteps('stepsReg',4);
+}
+
+// ── Callsign / Code ──
+function genCallsign(type, nama) {
+  const pool = CONFIG.callsigns[type] || ['PILOT'];
+  return pool[Math.abs(nama.split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % pool.length];
+}
+function genCode(nama, type) {
+  const p = type.substring(0,3).toUpperCase();
+  const n = String(Math.abs(nama.split('').reduce((a,c)=>a+c.charCodeAt(0),0)*17%9999)).padStart(4,'0');
+  return `OSEA-${p}-${n}-${new Date().getFullYear().toString().slice(-2)}`;
+}
+
+// ── Form submit ──
+function resetForm() {
+  // Clear all input values
+  const fieldIds = ['f-nama','f-ktp','f-kk','f-telp','f-ortu','f-umur'];
+  fieldIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; el.style.removeProperty('border-color'); }
+  });
+  // Reset selects to default
+  const selectIds = ['f-jk','f-wn','f-kep'];
+  selectIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.selectedIndex = 0; el.style.removeProperty('border-color'); }
+  });
+  // Clear all validation error messages
+  ['f-nama','f-ktp','f-kk','f-telp','f-ortu'].forEach(id => {
+    const errEl = document.getElementById(id + '-err');
+    if (errEl) errEl.textContent = '';
+  });
+  // Hide global error
+  const ge = document.getElementById('formError');
+  if (ge) ge.style.display = 'none';
+  // Reset draft
+  draft = {};
+  selAircraft = null;
+  selMission  = null;
+  // Reset aircraft selection UI
+  document.querySelectorAll('.ac-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.ms-card').forEach(c => c.classList.remove('selected'));
+  const spn = document.getElementById('selPlaneName');
+  if (spn) spn.textContent = 'Belum dipilih';
+  // Reset 3D plane viewer
+  if (p3d.anim) { cancelAnimationFrame(p3d.anim); p3d.anim = null; }
+  if (p3d.renderer) { try { p3d.renderer.dispose(); } catch(e){} }
+  p3d = {};
+}
+
+function validateField(id, label, rules) {
+  const el = document.getElementById(id);
+  const val = el ? el.value.trim() : '';
+  const errId = id + '-err';
+  let errEl = document.getElementById(errId);
+  if (!errEl) {
+    errEl = document.createElement('div');
+    errEl.id = errId;
+    errEl.style.cssText = 'font-size:10px;color:#ef4444;font-family:JetBrains Mono,monospace;margin-top:3px;';
+    el && el.parentNode && el.parentNode.appendChild(errEl);
+  }
+  if (!val) { errEl.textContent = `${label} wajib diisi.`; el && el.style.setProperty('border-color','#ef4444'); return false; }
+  if (rules.onlyLetters && !/^[a-zA-Z\s.'-]+$/.test(val)) {
+    errEl.textContent = `${label} hanya boleh huruf.`; el && el.style.setProperty('border-color','#ef4444'); return false;
+  }
+  if (rules.digits && !/^\d+$/.test(val)) {
+    errEl.textContent = `${label} hanya boleh angka.`; el && el.style.setProperty('border-color','#ef4444'); return false;
+  }
+  if (rules.exactLen && val.length !== rules.exactLen) {
+    errEl.textContent = `${label} harus ${rules.exactLen} digit.`; el && el.style.setProperty('border-color','#ef4444'); return false;
+  }
+  if (rules.minLen && val.length < rules.minLen) {
+    errEl.textContent = `${label} terlalu pendek (min ${rules.minLen} karakter).`; el && el.style.setProperty('border-color','#ef4444'); return false;
+  }
+  if (rules.phone && !/^(\+62|62|0)[0-9]{8,13}$/.test(val.replace(/[\s-]/g,''))) {
+    errEl.textContent = 'Format nomor telepon tidak valid.'; el && el.style.setProperty('border-color','#ef4444'); return false;
+  }
+  errEl.textContent = '';
+  el && el.style.removeProperty('border-color');
+  return true;
+}
+
+function clearValidation() {
+  ['f-nama','f-ktp','f-kk','f-telp','f-ortu'].forEach(id => {
+    const errEl = document.getElementById(id + '-err');
+    if (errEl) errEl.textContent = '';
+    const el = document.getElementById(id);
+    if (el) el.style.removeProperty('border-color');
+  });
+}
+
+function submitForm() {
+  clearValidation();
+  const ids = ['f-nama','f-ktp','f-kk','f-telp','f-ortu','f-jk','f-umur','f-wn','f-kep'];
+  const vals = ids.map(id => document.getElementById(id)?.value?.trim() || '');
+  const [nama,ktp,kk,telp,ortu,jk,umur,wn,kep] = vals;
+
+  // Field-level validation
+  const v1 = validateField('f-nama', 'Nama Lengkap', { onlyLetters: true, minLen: 3 });
+  const v2 = validateField('f-ktp',  'No. KTP/NIK',  { digits: true, exactLen: 16 });
+  const v3 = validateField('f-kk',   'No. KK',        { digits: true, exactLen: 16 });
+  const v4 = validateField('f-telp', 'No. Telepon',   { phone: true });
+  const v5 = validateField('f-ortu', 'Nama Orang Tua',{ onlyLetters: true, minLen: 3 });
+
+  // Remaining required fields
+  const selectsOk = [jk, umur, wn, kep].every(v => !!v);
+  if (!selectsOk) { document.getElementById('formError').style.display='flex'; }
+  else { document.getElementById('formError').style.display='none'; }
+
+  if (!v1||!v2||!v3||!v4||!v5||!selectsOk) return;
+  document.getElementById('formError').style.display = 'none';
+  const kepType = CONFIG.pilotTypes.find(p => kep.startsWith(p.label))?.id || 'Ace';
+  draft = { nama, ktp, kk, telp, ortu, jk, umur, wn, kepribadian: kepType,
+    callsign: genCallsign(kepType, nama), code: genCode(nama, kepType) };
+
+  // fill alias
+  document.getElementById('aliasRealname').textContent = nama.toUpperCase();
+  document.getElementById('aliasCallsign').textContent = draft.callsign;
+  document.getElementById('aliasClass').textContent = kepType + ' CLASS PILOT';
+  document.getElementById('aliasGrid').innerHTML = [
+    ['Jenis Kelamin', jk], ['Umur', umur + ' Tahun'],
+    ['Warga Negara', wn], ['Tipe Pilot', kepType]
+  ].map(([k,v]) => `<div>
+    <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:3px;">${k.toUpperCase()}</div>
+    <div style="font-size:13px;color:var(--text);">${v}</div>
+  </div>`).join('');
+
+  goScreen('alias');
+}
+
+// ── 3D Plane — GLB Loader ──
+function init3DPlane() {
+  const canvas = document.getElementById('planeCanvas');
+  if (!canvas) return;
+
+  // FULL DISPOSE of any previous renderer/scene to prevent ghost models
+  if (p3d.anim) { cancelAnimationFrame(p3d.anim); p3d.anim = null; }
+  if (p3d.controls) { p3d.controls.dispose(); }
+  if (p3d.renderer) {
+    p3d.renderer.dispose();
+    p3d.renderer.forceContextLoss();
+  }
+  // Clear canvas by replacing it in DOM
+  const newCanvas = canvas.cloneNode(false);
+  canvas.parentNode.replaceChild(newCanvas, canvas);
+  const c = document.getElementById('planeCanvas');
+
+  const W = c.parentElement.clientWidth || 340;
+  const H = 240;
+  c.height = H;
+
+  const renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, W / H, 0.01, 1000);
+  camera.position.set(0, 2, 9);
+  camera.lookAt(0, 0, 0);
+
+  // OrbitControls for zoom + rotate
+  let controls = null;
+  if (typeof THREE.OrbitControls !== 'undefined') {
+    controls = new THREE.OrbitControls(camera, c);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 3;
+    controls.maxDistance = 20;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.6;
+    controls.target.set(0, 0, 0);
+  }
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const key = new THREE.DirectionalLight(0xb8d8ff, 2.8);
+  key.position.set(5, 8, 5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0x8899bb, 0.9);
+  fill.position.set(-4, -2, -4); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0x00cfff, 0.7);
+  rim.position.set(0, -5, -8); scene.add(rim);
+  const bot = new THREE.DirectionalLight(0x224466, 0.5);
+  bot.position.set(0, -8, 0); scene.add(bot);
+
+  // Subtle floor grid
+  const grid = new THREE.GridHelper(14, 14, 0x0d2b4a, 0x061829);
+  grid.position.y = -2;
+  scene.add(grid);
+
+  // Hint label
+  const hint = document.getElementById('planeViewerHint');
+  if (hint) hint.style.display = 'block';
+
+  p3d = { renderer, scene, camera, controls, obj: null, anim: null, currentGlb: null };
+
+  if (selAircraft && selAircraft.glb) {
+    loadGLB(selAircraft.glb);
+  }
+
+  function loop() {
+    p3d.anim = requestAnimationFrame(loop);
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+  loop();
+}
+
+
+function loadGLB(filename) {
+  if (!p3d.scene) return;
+
+  // Prevent duplicate load of same model
+  if (p3d.currentGlb === filename && p3d.obj) return;
+  p3d.currentGlb = filename;
+
+  // Remove old object completely from scene
+  if (p3d.obj) {
+    p3d.scene.remove(p3d.obj);
+    p3d.obj.traverse(child => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material.dispose();
+      }
+    });
+    p3d.obj = null;
+  }
+
+  // Loading indicator
+  document.getElementById('previewName').textContent = 'Loading model...';
+
+  const loader = new THREE.GLTFLoader();
+  loader.load(
+    filename,
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Auto-center and scale to fit view
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = 3.5 / maxDim;
+      model.scale.setScalar(scale);
+      model.position.sub(center.multiplyScalar(scale));
+      model.position.y += 0.3;
+
+      // Enhance materials slightly
+      model.traverse(child => {
+        if (child.isMesh && child.material) {
+          child.material.envMapIntensity = 0.5;
+          if (child.material.metalness !== undefined) {
+            child.material.metalness = Math.min(child.material.metalness + 0.1, 1);
+          }
+        }
+      });
+
+      p3d.scene.add(model);
+      p3d.obj = model;
+
+      // Update camera to nice angle
+      p3d.camera.position.set(0, 1.5, 7);
+      p3d.camera.lookAt(0, 0, 0);
+
+      // Fill info
+      if (selAircraft) {
+        document.getElementById('previewName').textContent = selAircraft.name;
+        document.getElementById('previewRole').textContent = selAircraft.role + ' — ' + selAircraft.origin;
+        document.getElementById('previewDesc').textContent = selAircraft.description;
+      }
+    },
+    (xhr) => {
+      const pct = Math.round(xhr.loaded / xhr.total * 100);
+      document.getElementById('previewName').textContent = `Loading... ${pct}%`;
+    },
+    (err) => {
+      console.warn('GLB load error (pastikan semua file .glb ada satu folder):', err);
+      buildFallbackPlane(selAircraft ? selAircraft.color || 0x1a4a7a : 0x1a4a7a);
+      if (selAircraft) {
+        document.getElementById('previewName').textContent = selAircraft.name + ' (preview placeholder)';
+        document.getElementById('previewRole').textContent = selAircraft.role + ' — ' + selAircraft.origin;
+        document.getElementById('previewDesc').textContent = selAircraft.description;
+      }
+    }
+  );
+}
+
+function buildFallbackPlane(color) {
+  if (!p3d.scene) return;
+  if (p3d.obj) p3d.scene.remove(p3d.obj);
+  const g = new THREE.Group();
+  const mat = new THREE.MeshPhongMaterial({ color, shininess: 120, specular: 0x88ccff });
+  const dark = new THREE.MeshPhongMaterial({ color: new THREE.Color(color).multiplyScalar(.35), shininess: 60 });
+  const glass = new THREE.MeshPhongMaterial({ color: 0x002244, shininess: 300, specular: 0xffffff, transparent: true, opacity: .75 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.18, .08, 2.8, 10), mat); body.rotation.z = Math.PI / 2; g.add(body);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(.18, .7, 10), mat); nose.rotation.z = -Math.PI / 2; nose.position.x = 1.75; g.add(nose);
+  const cock = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass); cock.rotation.z = -Math.PI / 2; cock.position.set(.5, .13, 0); g.add(cock);
+  for (let s of [-1, 1]) {
+    const ws = new THREE.Shape();
+    ws.moveTo(0, 0); ws.lineTo(-.7, s * 1.3); ws.lineTo(-.45, s * 1.35); ws.lineTo(.35, s * .2); ws.lineTo(.28, 0);
+    const w = new THREE.Mesh(new THREE.ExtrudeGeometry(ws, { depth: .035, bevelEnabled: false }), mat);
+    w.position.set(-.2, -.13, 0); w.rotation.x = Math.PI / 2; g.add(w);
+  }
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(.11, 16), new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: .9 }));
+  glow.position.set(-1.38, 0, 0); glow.rotation.y = Math.PI / 2; g.add(glow);
+  g.rotation.y = .35;
+  p3d.obj = g;
+  p3d.scene.add(g);
+}
+
+function selectAircraft(id) {
+  const ac = CONFIG.aircraft.find(a => a.id === id);
+  if (!ac) return;
+  selAircraft = ac;
+  document.querySelectorAll('.ac-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('ac-' + id)?.classList.add('selected');
+  document.getElementById('selPlaneName').textContent = ac.name;
+  document.getElementById('previewName').textContent = ac.name;
+  document.getElementById('previewRole').textContent = ac.role + ' — ' + ac.origin;
+  document.getElementById('previewDesc').textContent = ac.description;
+  document.getElementById('planeError').style.display = 'none';
+  // Load new GLB (loadGLB handles disposal and dedup)
+  if (p3d.scene) {
+    p3d.currentGlb = null; // force reload even if same file
+    if (p3d.obj) {
+      p3d.scene.remove(p3d.obj);
+      p3d.obj = null;
+    }
+    loadGLB(ac.glb);
+  }
+}
+
+function confirmPlane() {
+  if (!selAircraft) { document.getElementById('planeError').style.display='flex'; return; }
+  goScreen('mission');
+}
+
+// ── 3D Mission Map ──
+function init3DMission(missionId) {
+  const wrap = document.getElementById('missionCanvasWrap');
+  if (!wrap) return;
+
+  // Stop old loop
+  if (m3d.anim) { cancelAnimationFrame(m3d.anim); m3d.anim = null; }
+  if (m3d.controls) { try { m3d.controls.dispose(); } catch(e){} }
+  if (m3d.renderer) { try { m3d.renderer.dispose(); } catch(e){} }
+
+  // Recreate canvas fresh
+  wrap.innerHTML = '';
+  const c = document.createElement('canvas');
+  c.id = 'missionCanvas';
+  c.style.cssText = 'width:100%;display:block;border-radius:3px;';
+  wrap.appendChild(c);
+
+  const W = wrap.clientWidth || 340;
+  const H = 240;
+  c.width  = W;
+  c.height = H;
+
+  const renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding  = THREE.sRGBEncoding;
+  renderer.toneMapping     = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 2000);
+  camera.position.set(0, 65, 100);
+  camera.lookAt(0, 0, 0);
+
+  // OrbitControls
+  let controls = null;
+  if (typeof THREE.OrbitControls !== 'undefined') {
+    controls = new THREE.OrbitControls(camera, c);
+    controls.enableDamping  = true;
+    controls.dampingFactor  = 0.06;
+    controls.enablePan      = false;
+    controls.minDistance    = 40;
+    controls.maxDistance    = 200;
+    controls.autoRotate     = true;
+    controls.autoRotateSpeed = 0.4;
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  // ── Per-mission theme ──────────────────────────────
+  const themes = {
+    farbanti:  { wire:0x0ea5e9, accent:0xff2244, sky:0x020812, ground:0x031020 },
+    shilage:   { wire:0x10b981, accent:0xf59e0b, sky:0x020e08, ground:0x041408 },
+    razgriz:   { wire:0x6366f1, accent:0x00cfff, sky:0x040410, ground:0x060818 },
+    megalith:  { wire:0xa855f7, accent:0xff6600, sky:0x060308, ground:0x0c0614 },
+    sudentor:  { wire:0xf97316, accent:0xff4444, sky:0x0a0508, ground:0x120608 },
+    stonehenge:{ wire:0x22c55e, accent:0xfbbf24, sky:0x040a04, ground:0x08120a },
+  };
+  const th = themes[missionId] || themes.farbanti;
+  const wCol = new THREE.Color(th.wire);
+  const aCol = new THREE.Color(th.accent);
+
+  // ── Lighting ─────────────────────────────────────────
+  scene.add(new THREE.AmbientLight(0x223344, 2.0));
+  const sun = new THREE.DirectionalLight(wCol, 3.0);
+  sun.position.set(50, 80, 50);
+  scene.add(sun);
+  const back = new THREE.DirectionalLight(aCol, 0.7);
+  back.position.set(-50, -20, -50);
+  scene.add(back);
+
+  // ── Base ground ─────────────────────────────────────
+  const baseMat = new THREE.MeshPhongMaterial({ color: new THREE.Color(th.ground) });
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), baseMat);
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -2;
+  scene.add(base);
+
+  // ── Terrain heightmap ────────────────────────────────
+  const RES = 50;
+  const tGeo = new THREE.PlaneGeometry(230, 230, RES, RES);
+  const pos  = tGeo.attributes.position.array;
+
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], z = pos[i + 2];
+    let h = 0;
+    switch (missionId) {
+
+      case 'farbanti': // flat coastal port city
+        h = Math.sin(x*0.05)*3 + Math.cos(z*0.04)*2
+          + (Math.abs(x) < 50 && Math.abs(z) < 50 ? Math.random()*1.5 : Math.random()*0.5);
+        break;
+
+      case 'shilage': // deep mountain valley — walls high, center low
+        { const valley = Math.max(0, (Math.abs(x) - 20) * 0.8);
+          h = valley + Math.sin(x*0.07)*8 + Math.cos(z*0.06)*6 + Math.sin((x+z)*0.05)*4;
+          h = Math.max(0, h - 5); }
+        break;
+
+      case 'razgriz': // arctic — mostly flat, sharp ice ridges at edges
+        h = Math.sin(x*0.03)*3 + Math.cos(z*0.04)*2
+          + (Math.abs(x) > 70 ? (Math.abs(x)-70)*0.4 : 0)
+          + (Math.abs(z) > 70 ? (Math.abs(z)-70)*0.4 : 0);
+        break;
+
+      case 'megalith': // polar jagged peaks everywhere
+        h = Math.abs(Math.sin(x*0.08)) * 15
+          + Math.abs(Math.cos(z*0.07)) * 12
+          + Math.sin((x*z)*0.001) * 8;
+        h = Math.max(0, h - 4);
+        break;
+
+      case 'sudentor': // tunnel — two cliff walls, narrow passage
+        { const wallH = Math.max(0, (Math.abs(x) - 25) * 1.2);
+          h = wallH + Math.sin(z*0.04)*1.5 + Math.random()*0.8; }
+        break;
+
+      case 'stonehenge': // open plains, gentle rolls
+        h = Math.sin(x*0.025)*5 + Math.cos(z*0.03)*4
+          + Math.sin((x+z)*0.015)*3;
+        break;
+
+      default:
+        h = Math.sin(x*0.06)*5 + Math.cos(z*0.05)*4;
+    }
+    pos[i + 1] = h;
+  }
+  tGeo.computeVertexNormals();
+
+  // Solid terrain
+  const solidMesh = new THREE.Mesh(tGeo,
+    new THREE.MeshPhongMaterial({ color: new THREE.Color(th.ground), shininess: 5 }));
+  solidMesh.rotation.x = -Math.PI / 2;
+  scene.add(solidMesh);
+
+  // Wire overlay
+  const wireMesh = new THREE.Mesh(tGeo,
+    new THREE.MeshBasicMaterial({ color: wCol, wireframe: true, transparent: true, opacity: 0.22 }));
+  wireMesh.rotation.x = -Math.PI / 2;
+  wireMesh.position.y = 0.05;
+  scene.add(wireMesh);
+
+  // Grid
+  const grid = new THREE.GridHelper(230, 23,
+    new THREE.Color(th.wire).multiplyScalar(0.35),
+    new THREE.Color(th.wire).multiplyScalar(0.12));
+  grid.position.y = 0.1;
+  scene.add(grid);
+
+  // ── Mission-specific structures ──────────────────────
+
+  if (missionId === 'farbanti') {
+    // City blocks — varied heights
+    const bMat = new THREE.MeshPhongMaterial({ color: 0x0a1828, emissive: 0x001020 });
+    for (let i = 0; i < 40; i++) {
+      const w = 3 + Math.random()*5, h = 5 + Math.random()*22, d = 3 + Math.random()*5;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat.clone());
+      b.position.set((Math.random()-0.5)*160, h/2 + 0.5, (Math.random()-0.5)*160);
+      scene.add(b);
+      // Window lights
+      const wMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd080).multiplyScalar(Math.random()) });
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(w*0.8, h*0.9), wMat);
+      win.position.copy(b.position); win.position.z += d/2 + 0.1;
+      scene.add(win);
+    }
+    // Harbor dock line
+    const dockMat = new THREE.MeshPhongMaterial({ color: 0x051828 });
+    const dock = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 20), dockMat);
+    dock.position.set(0, 0.5, 100);
+    scene.add(dock);
+  }
+
+  else if (missionId === 'shilage') {
+    // Mountain trees (simple cones)
+    const treeMat = new THREE.MeshPhongMaterial({ color: 0x0a2010 });
+    for (let i = 0; i < 30; i++) {
+      const x = (Math.random()-0.5)*180, z = (Math.random()-0.5)*180;
+      const h = 4 + Math.random()*6;
+      const t = new THREE.Mesh(new THREE.ConeGeometry(2, h, 7), treeMat);
+      t.position.set(x, h/2 + 2, z);
+      scene.add(t);
+    }
+    // River in valley floor
+    const riverMat = new THREE.MeshBasicMaterial({ color: 0x0a3060, transparent: true, opacity: 0.6 });
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(12, 200), riverMat);
+    river.rotation.x = -Math.PI/2; river.position.set(0, 0.3, 0);
+    scene.add(river);
+  }
+
+  else if (missionId === 'razgriz') {
+    // Ice sheets
+    const iceMat = new THREE.MeshPhongMaterial({ color: 0x9ad8f0, transparent: true, opacity: 0.5, shininess: 200 });
+    for (let i = 0; i < 8; i++) {
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(20+Math.random()*30, 1+Math.random()*4, 15+Math.random()*25), iceMat);
+      ice.position.set((Math.random()-0.5)*160, 1, (Math.random()-0.5)*160);
+      ice.rotation.y = Math.random()*Math.PI;
+      scene.add(ice);
+    }
+    // Aircraft carrier in "sea"
+    const carrierMat = new THREE.MeshPhongMaterial({ color: 0x223344 });
+    const carrier = new THREE.Mesh(new THREE.BoxGeometry(20, 4, 80), carrierMat);
+    carrier.position.set(60, 0, 0);
+    scene.add(carrier);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(18, 1, 78),
+      new THREE.MeshPhongMaterial({ color: 0x2a3f50 }));
+    deck.position.set(60, 2.5, 0); scene.add(deck);
+  }
+
+  else if (missionId === 'megalith') {
+    // Giant cannon installation
+    const steelMat = new THREE.MeshPhongMaterial({ color: 0x101222, emissive: 0x100030 });
+    // Main base platform
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(22, 28, 10, 14), steelMat);
+    plat.position.set(0, 5, 0); scene.add(plat);
+    // Central tower
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 50, 10), steelMat);
+    tower.position.set(0, 30, 0); scene.add(tower);
+    // Cannon barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2, 35, 8), steelMat);
+    barrel.rotation.z = Math.PI/2; barrel.position.set(18, 40, 0); scene.add(barrel);
+    // Glow at barrel tip
+    const glowMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.8 });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 12), glowMat);
+    glow.position.set(35, 40, 0); scene.add(glow);
+    // Support struts
+    for (let i = 0; i < 6; i++) {
+      const ang = (i/6)*Math.PI*2;
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 20, 6), steelMat);
+      strut.position.set(Math.cos(ang)*18, 10, Math.sin(ang)*18);
+      scene.add(strut);
+    }
+  }
+
+  else if (missionId === 'sudentor') {
+    // Massive cliff walls
+    const rockMat = new THREE.MeshPhongMaterial({ color: 0x1a0f10, shininess: 5 });
+    const wallL = new THREE.Mesh(new THREE.BoxGeometry(30, 60, 250), rockMat);
+    wallL.position.set(-40, 30, 0); scene.add(wallL);
+    const wallR = new THREE.Mesh(new THREE.BoxGeometry(30, 60, 250), rockMat);
+    wallR.position.set(40, 30, 0); scene.add(wallR);
+    // Tunnel entrance arches
+    const archMat = new THREE.MeshPhongMaterial({ color: 0x0a0810, emissive: 0x050020 });
+    for (let z of [-90, 90]) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(18, 3, 8, 20, Math.PI), archMat);
+      arch.rotation.x = -Math.PI/2; arch.position.set(0, 18, z);
+      scene.add(arch);
+    }
+    // Ground lights inside tunnel
+    for (let i = -8; i <= 8; i++) {
+      const lMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.7 });
+      const light = new THREE.Mesh(new THREE.SphereGeometry(0.6, 6, 6), lMat);
+      light.position.set(0, 1, i*12); scene.add(light);
+    }
+  }
+
+  else if (missionId === 'stonehenge') {
+    // Stonehenge railgun rings — 3 concentric circles
+    const sMat = new THREE.MeshPhongMaterial({ color: 0x1a2a3a, emissive: new THREE.Color(th.accent).multiplyScalar(0.15) });
+    for (let ring = 0; ring < 3; ring++) {
+      const r = 18 + ring * 14;
+      const count = 6 + ring * 2;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const h = 10 + ring * 4;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2, h, 8), sMat.clone());
+        pillar.position.set(Math.cos(angle)*r, h/2 + 0.5, Math.sin(angle)*r);
+        scene.add(pillar);
+        // Lintel (crosspiece) on outer ring
+        if (ring === 2 && i % 2 === 0) {
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(8, 2, 2.5), sMat.clone());
+          lintel.position.set(Math.cos(angle+0.2)*r, h + 1, Math.sin(angle+0.2)*r);
+          lintel.rotation.y = angle;
+          scene.add(lintel);
+        }
+      }
+    }
+    // Central energy emitter
+    const emitMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.9 });
+    const emit = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 16), emitMat);
+    emit.position.set(0, 8, 0); scene.add(emit);
+    // Beam going up
+    const beamGeo = new THREE.CylinderGeometry(0.5, 2, 80, 8);
+    const beamMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.25 });
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.set(0, 48, 0); scene.add(beam);
+  }
+
+  // ── Waypoints ────────────────────────────────────────
+  const wpSets = {
+    farbanti:  [{x:0,z:0},{x:-40,z:-30},{x:30,z:-25},{x:50,z:20},{x:-25,z:35},{x:10,z:-50}],
+    shilage:   [{x:0,z:0},{x:-30,z:-20},{x:5,z:-40},{x:40,z:0},{x:-10,z:35},{x:25,z:25}],
+    razgriz:   [{x:-50,z:0},{x:-20,z:-35},{x:20,z:-30},{x:50,z:0},{x:20,z:35},{x:-20,z:30}],
+    megalith:  [{x:40,z:40},{x:-40,z:40},{x:-40,z:-40},{x:40,z:-40},{x:0,z:0},{x:0,z:40}],
+    sudentor:  [{x:0,z:-80},{x:0,z:-50},{x:0,z:-20},{x:0,z:10},{x:0,z:40},{x:0,z:70}],
+    stonehenge:[{x:60,z:0},{x:30,z:-50},{x:-30,z:-50},{x:-60,z:0},{x:-30,z:50},{x:30,z:50}],
+  };
+  const wps = wpSets[missionId] || wpSets.farbanti;
+
+  const dotMat  = new THREE.MeshBasicMaterial({ color: wCol });
+  const dot0Mat = new THREE.MeshBasicMaterial({ color: aCol });
+  const beamM   = new THREE.MeshBasicMaterial({ color: wCol, transparent: true, opacity: 0.18 });
+  const rings3d = [];
+
+  wps.forEach((wp, i) => {
+    const y = 6 + Math.random()*5;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), i === 0 ? dot0Mat : dotMat);
+    dot.position.set(wp.x, y, wp.z);
+    scene.add(dot);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, y, 6), beamM);
+    pillar.position.set(wp.x, y/2, wp.z);
+    scene.add(pillar);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.5, 3.5, 18),
+      new THREE.MeshBasicMaterial({ color: i===0 ? aCol : wCol, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI/2;
+    ring.position.set(wp.x, 0.3, wp.z);
+    scene.add(ring);
+    rings3d.push(ring);
+  });
+
+  // Flight path line
+  const pathPts = wps.map(wp => new THREE.Vector3(wp.x, 10, wp.z));
+  pathPts.push(pathPts[0].clone());
+  scene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pathPts),
+    new THREE.LineBasicMaterial({ color: wCol, transparent: true, opacity: 0.3 })
+  ));
+
+  // ── Mini jet ─────────────────────────────────────────
+  const jetGroup = new THREE.Group();
+  const jMat = new THREE.MeshPhongMaterial({ color: aCol, shininess: 90 });
+  const jBody = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.15, 5, 8), jMat);
+  jBody.rotation.z = Math.PI/2; jetGroup.add(jBody);
+  const jNose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 8), jMat);
+  jNose.rotation.z = -Math.PI/2; jNose.position.x = 3.3; jetGroup.add(jNose);
+  for (let s of [-1,1]) {
+    const ws = new THREE.Shape();
+    ws.moveTo(0,0); ws.lineTo(-1,s*2.5); ws.lineTo(-0.5,s*2.6); ws.lineTo(0.7,s*0.2); ws.lineTo(0.6,0);
+    const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(ws,{depth:0.08,bevelEnabled:false}), jMat);
+    wing.rotation.x = Math.PI/2; wing.position.set(-0.4,-0.22,0); jetGroup.add(wing);
+  }
+  const jGlow = new THREE.Mesh(new THREE.CircleGeometry(0.45,12),
+    new THREE.MeshBasicMaterial({color:0xff7700,transparent:true,opacity:0.95}));
+  jGlow.position.set(-2.5,0,0); jGlow.rotation.y = Math.PI/2; jetGroup.add(jGlow);
+  jetGroup.scale.setScalar(2.0);
+  scene.add(jetGroup);
+
+  m3d = { renderer, scene, camera, controls, jet: jetGroup, wps, rings3d, t: 0 };
+
+  let t = 0;
+  function loop() {
+    m3d.anim = requestAnimationFrame(loop);
+    t += 0.007;
+    if (controls) controls.update();
+
+    // Jet flies waypoint circuit
+    const n   = wps.length;
+    const seg = (t * 0.38) % n;
+    const idx = Math.floor(seg);
+    const fr  = seg - idx;
+    const from = wps[idx % n], to = wps[(idx+1) % n];
+    jetGroup.position.x = from.x + (to.x - from.x) * fr;
+    jetGroup.position.z = from.z + (to.z - from.z) * fr;
+    jetGroup.position.y = 16 + Math.sin(t * 2) * 2;
+    jetGroup.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+    jetGroup.rotation.z = Math.sin(t * 1.3) * 0.22;
+
+    // Pulse waypoint rings
+    rings3d.forEach((r, i) => {
+      r.material.opacity = 0.25 + Math.sin(t*2.2 + i*1.1) * 0.2;
+      const s = 1 + Math.sin(t*1.6 + i*0.8) * 0.13;
+      r.scale.set(s, s, 1);
+    });
+
+    // Mission-specific animations
+    if (missionId === 'megalith' && scene.children.length > 0) {
+      // Pulse cannon glow
+      scene.children.forEach(ch => {
+        if (ch.material && ch.material.transparent && ch.geometry && ch.geometry.type === 'SphereGeometry' && ch.position.y > 30) {
+          ch.material.opacity = 0.6 + Math.sin(t*3)*0.3;
+        }
+      });
+    }
+    if (missionId === 'stonehenge') {
+      // Rotate beam
+      scene.children.forEach(ch => {
+        if (ch.geometry && ch.geometry.type === 'CylinderGeometry' && ch.position.y > 40) {
+          ch.material.opacity = 0.15 + Math.sin(t*2)*0.15;
+        }
+      });
+    }
+
+    renderer.render(scene, camera);
+  }
+  loop();
+}
+
+
+function selectMission(id) {
+  const m = CONFIG.missions.find(ms=>ms.id===id); if (!m) return;
+  selMission = m;
+  document.querySelectorAll('.ms-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('ms-'+id)?.classList.add('selected');
+  document.getElementById('missionError').style.display='none';
+  // Reinit 3D terrain for this specific mission
+  setTimeout(() => init3DMission(id), 50);
+  // fill briefing
+  const tc = threatColor(m.threatLevel);
+  document.getElementById('mbName').textContent = m.name;
+  document.getElementById('mbRegion').textContent = m.subtitle + ' — ' + m.region;
+  document.getElementById('mbDesc').textContent = m.description;
+  document.getElementById('mbCoords').textContent = m.coordinates;
+  document.getElementById('mbThreat').textContent = m.threat;
+  document.getElementById('mbThreat').style.cssText = `background:${tc.bg};color:${tc.fg};border-color:${tc.border};font-size:8px;`;
+  document.getElementById('missionBriefBox').style.display='block';
+}
+
+function confirmMission() {
+  if (!selMission) { document.getElementById('missionError').style.display='flex'; return; }
+  const pilot = {
+    ...draft,
+    aircraftId: selAircraft.id,
+    aircraft: selAircraft.name,
+    aircraftRole: selAircraft.role,
+    status: 'active',
+    missionId: selMission.id,
+    missionName: selMission.name,
+    missionRegion: selMission.region,
+    missionSubtitle: selMission.subtitle,
+    missionDesc: selMission.description,
+    threat: selMission.threat,
+    threatLevel: selMission.threatLevel,
+    ts: Date.now(),
+  };
+  pilots.push(pilot);
+  localStorage.setItem('osea_pilots_v3', JSON.stringify(pilots));
+
+  // fill result
+  document.getElementById('rCallsign').textContent = pilot.callsign;
+  document.getElementById('rName').textContent = pilot.nama.toUpperCase();
+  document.getElementById('rCode').textContent = pilot.code;
+  document.getElementById('resultGrid').innerHTML = [
+    ['Pesawat', pilot.aircraft],
+    ['Tipe Pesawat', pilot.aircraftRole],
+    ['Kepribadian', pilot.kepribadian],
+    ['Jenis Kelamin', pilot.jk],
+    ['Kewarganegaraan', pilot.wn],
+    ['Usia', pilot.umur + ' Tahun'],
+  ].map(([k,v])=>`<div>
+    <div class="font-mono" style="font-size:9px;color:var(--muted);letter-spacing:.1em;margin-bottom:3px;">${k.toUpperCase()}</div>
+    <div style="font-size:13px;color:var(--text);">${v}</div>
+  </div>`).join('');
+
+  const tc = threatColor(pilot.threatLevel);
+  document.getElementById('resultMissionBrief').innerHTML = `
+    <div class="font-syne" style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;">${pilot.missionName}</div>
+    <div class="font-mono" style="font-size:10px;color:var(--muted);margin-bottom:8px;">${pilot.missionSubtitle} — ${pilot.missionRegion}</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.7;">${pilot.missionDesc}</p>
+    <div style="margin-top:10px;">
+      <span class="badge font-mono" style="font-size:8px;background:${tc.bg};color:${tc.fg};border-color:${tc.border};">THREAT: ${pilot.threat}</span>
+    </div>`;
+
+  goScreen('result');
+}
+
+// ── Home UI update ──
+function updateHomeUI() {
+  document.getElementById('statPilots').textContent = pilots.length;
+  document.getElementById('statClear').textContent = pilots.length >= 10 ? 'S+' : pilots.length >= 5 ? 'A' : 'B';
+  const card = document.getElementById('homeRosterCard');
+  if (!pilots.length) {
+    card.innerHTML = '<div style="padding:40px;text-align:center;font-family:JetBrains Mono,monospace;color:var(--muted);font-size:12px;">Belum ada pilot terdaftar.</div>';
+    return;
+  }
+  const recent = [...pilots].reverse(); // all pilots, scrollable
+  const homeStyle = 'display:grid;grid-template-columns:36px 1fr 1.4fr 1.1fr 1.1fr 80px;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(30,58,95,.4);';
+  card.innerHTML = `
+    <div style="${homeStyle}border-bottom:1px solid var(--border);">
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">#</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">CALLSIGN</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">NAMA</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">PESAWAT</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">ZONA MISI</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);">STATUS</div>
+    </div>
+    ${recent.map((p,i)=>{
+      const isActive = p.status !== 'inactive';
+      return `<div style="${homeStyle}">
+      <div class="font-mono" style="font-size:11px;color:var(--muted);">${String(pilots.length-i).padStart(2,'0')}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);">${p.callsign}</div>
+      <div style="font-size:12px;color:var(--text);">${p.nama}</div>
+      <div class="font-mono" style="font-size:10px;color:var(--muted);">${p.aircraft||'—'}</div>
+      <div class="font-mono" style="font-size:10px;color:var(--muted);">${p.missionName||'—'}</div>
+      ${isActive
+        ? '<span class="badge badge-success" style="font-size:8px;">● ACTIVE</span>'
+        : '<span class="badge badge-muted" style="font-size:8px;">○ INACTIVE</span>'}
+    </div>`;
+    }).join('')}
+  `;
+}
+
+// ── Pilot Table ──
+function renderPilotTable() {
+  const body = document.getElementById('pilotTableBody');
+  document.getElementById('rosterCount').textContent = pilots.length + ' pilot';
+  if (!pilots.length) {
+    body.innerHTML = '<div style="padding:48px;text-align:center;font-family:JetBrains Mono,monospace;font-size:12px;color:var(--muted);">Belum ada pilot terdaftar.</div>';
+    return;
+  }
+  body.innerHTML = [...pilots].reverse().map((p, i) => {
+    const realIdx = pilots.length - 1 - i;
+    const isActive = p.status !== 'inactive';
+    const statusBadge = isActive
+      ? `<span class="badge badge-success" style="font-size:8px;">● ACTIVE</span>`
+      : `<span class="badge badge-muted" style="font-size:8px;">○ INACTIVE</span>`;
+    return `<div class="pilot-row">
+      <div class="font-mono" style="font-size:11px;color:var(--muted);">${String(pilots.length-i).padStart(2,'0')}</div>
+      <div class="font-syne" style="font-size:13px;font-weight:700;color:var(--accent);">${p.callsign}</div>
+      <div style="font-size:12px;color:var(--text);">${p.nama}</div>
+      <div class="font-mono" style="font-size:10px;color:var(--muted);">${p.aircraft||'—'}</div>
+      <div class="font-mono" style="font-size:10px;color:var(--muted);">${p.missionName||'—'}</div>
+      <div class="font-mono" style="font-size:10px;color:var(--primary);">${p.code||'—'}</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        ${statusBadge}
+        <button class="btn btn-ghost btn-sm" style="font-size:9px;padding:3px 8px;" onclick="openModal(${realIdx})">Edit</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL STATE ──
+let modalPilotIdx = -1;
+let modalDraftPlane = null;
+let modalDraftMission = null;
+let modalDraftStatus = null;
+
+function openModal(idx) {
+  const p = pilots[idx];
+  if (!p) return;
+  modalPilotIdx = idx;
+  modalDraftPlane = p.aircraftId || null;
+  modalDraftMission = p.missionId || null;
+  modalDraftStatus = p.status || 'active';
+
+  document.getElementById('modalCallsign').textContent = p.callsign;
+  document.getElementById('modalName').textContent = p.nama;
+  document.getElementById('modalCode').textContent = p.code || '—';
+  document.getElementById('modalCurrentPlane').textContent = p.aircraft || '—';
+  document.getElementById('modalCurrentMission').textContent = p.missionName || '—';
+
+  // Status buttons
+  refreshModalStatusBtns(modalDraftStatus);
+
+  // Aircraft grid
+  const ag = document.getElementById('modalAircraftGrid');
+  ag.innerHTML = CONFIG.aircraft.map(ac => `
+    <div class="ac-card" id="mac-${ac.id}" style="padding:10px;cursor:pointer;"
+      onclick="selectModalPlane('${ac.id}')">
+      <div class="font-syne" style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:2px;">${ac.name}</div>
+      <div class="font-mono" style="font-size:9px;color:var(--muted);margin-bottom:6px;">${ac.role}</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:5px;">
+        <span style="font-size:9px;color:var(--muted);width:26px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">SPD</span>
+        <div style="flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${ac.speed*10}%;background:#0ea5e9;border-radius:3px;"></div>
+        </div>
+        <span style="font-size:9px;color:var(--muted);width:16px;text-align:right;font-family:'JetBrains Mono',monospace;">${ac.speed}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+        <span style="font-size:9px;color:var(--muted);width:26px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">ATK</span>
+        <div style="flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${ac.attack*10}%;background:#f59e0b;border-radius:3px;"></div>
+        </div>
+        <span style="font-size:9px;color:var(--muted);width:16px;text-align:right;font-family:'JetBrains Mono',monospace;">${ac.attack}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+        <span style="font-size:9px;color:var(--muted);width:26px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">DEF</span>
+        <div style="flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${ac.defense*10}%;background:#10b981;border-radius:3px;"></div>
+        </div>
+        <span style="font-size:9px;color:var(--muted);width:16px;text-align:right;font-family:'JetBrains Mono',monospace;">${ac.defense}</span>
+      </div>
+    </div>
+  `).join('');
+
+  // Highlight current plane
+  if (modalDraftPlane) {
+    document.getElementById('mac-' + modalDraftPlane)?.classList.add('selected');
+  }
+
+  // Mission list
+  const ml = document.getElementById('modalMissionList');
+  ml.innerHTML = CONFIG.missions.map(m => {
+    const tc = threatColor(m.threatLevel);
+    const isSel = m.id === modalDraftMission;
+    return `<div class="ms-card" id="mms-${m.id}" onclick="selectModalMission('${m.id}')"
+      style="${isSel ? `border-color:var(--accent);box-shadow:0 0 0 2px rgba(245,158,11,.15);` : ''}">
+      <div class="ms-threat-bar" style="background:${tc.fg};"></div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="font-syne" style="font-size:12px;font-weight:700;color:var(--text);">${m.name}</div>
+          <span class="badge" style="background:${tc.bg};color:${tc.fg};border-color:${tc.border};font-size:8px;">${m.threat}</span>
+        </div>
+        <div class="font-mono" style="font-size:9px;color:var(--muted);">${m.subtitle}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const modal = document.getElementById('pilotModal');
+  modal.style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('pilotModal').style.display = 'none';
+  modalPilotIdx = -1;
+  modalDraftPlane = null;
+  modalDraftMission = null;
+}
+
+function refreshModalStatusBtns(status) {
+  const btnA = document.getElementById('btnStatusActive');
+  const btnI = document.getElementById('btnStatusInactive');
+  if (status === 'active') {
+    btnA.style.background = 'rgba(16,185,129,.15)';
+    btnA.style.borderColor = 'var(--success)';
+    btnA.style.color = 'var(--success)';
+    btnI.style.background = 'transparent';
+    btnI.style.borderColor = 'var(--border)';
+    btnI.style.color = 'var(--muted)';
+  } else {
+    btnI.style.background = 'rgba(90,138,176,.12)';
+    btnI.style.borderColor = 'var(--muted)';
+    btnI.style.color = 'var(--text)';
+    btnA.style.background = 'transparent';
+    btnA.style.borderColor = 'var(--border)';
+    btnA.style.color = 'var(--muted)';
+  }
+}
+
+function setModalStatus(s) {
+  modalDraftStatus = s;
+  refreshModalStatusBtns(s);
+}
+
+function selectModalPlane(id) {
+  modalDraftPlane = id;
+  document.querySelectorAll('#modalAircraftGrid .ac-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('mac-' + id)?.classList.add('selected');
+}
+
+function selectModalMission(id) {
+  modalDraftMission = id;
+  document.querySelectorAll('#modalMissionList .ms-card').forEach(c => {
+    c.style.borderColor = '';
+    c.style.boxShadow = '';
+  });
+  const el = document.getElementById('mms-' + id);
+  if (el) { el.style.borderColor = 'var(--accent)'; el.style.boxShadow = '0 0 0 2px rgba(245,158,11,.15)'; }
+}
+
+function saveModal() {
+  if (modalPilotIdx < 0) return;
+  const p = pilots[modalPilotIdx];
+
+  // Apply aircraft change
+  if (modalDraftPlane) {
+    const ac = CONFIG.aircraft.find(a => a.id === modalDraftPlane);
+    if (ac) {
+      p.aircraftId = ac.id;
+      p.aircraft = ac.name;
+      p.aircraftRole = ac.role;
+    }
+  }
+
+  // Apply mission change
+  if (modalDraftMission) {
+    const m = CONFIG.missions.find(ms => ms.id === modalDraftMission);
+    if (m) {
+      p.missionId = m.id;
+      p.missionName = m.name;
+      p.missionRegion = m.region;
+      p.missionSubtitle = m.subtitle;
+      p.missionDesc = m.description;
+      p.threat = m.threat;
+      p.threatLevel = m.threatLevel;
+    }
+  }
+
+  // Apply status
+  p.status = modalDraftStatus;
+
+  pilots[modalPilotIdx] = p;
+  localStorage.setItem('osea_pilots_v3', JSON.stringify(pilots));
+  closeModal();
+  renderPilotTable();
+  updateHomeUI();
+}
+
+function deletePilot() {
+  if (modalPilotIdx < 0) return;
+  const p = pilots[modalPilotIdx];
+  if (!confirm(`Hapus pilot ${p.callsign} — ${p.nama}?`)) return;
+  pilots.splice(modalPilotIdx, 1);
+  localStorage.setItem('osea_pilots_v3', JSON.stringify(pilots));
+  closeModal();
+  renderPilotTable();
+  updateHomeUI();
+}
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', () => {
+  fillStaticContent();
+  updateHomeUI();
+  setTimeout(runIntro, 200);
+});
+</script>
+</body>
+</html>
